@@ -1,0 +1,126 @@
+services:
+
+  # Backend Laravel
+  backend:
+    build:
+      context: ./laravel
+    container_name: laravel-backend
+    expose:
+      - "9000"
+    security_opt:
+      - seccomp:unconfined
+    volumes:
+      - ./laravel:/var/www
+    command: sh -c "chmod -R 777 storage bootstrap/cache && php-fpm"
+    networks:
+      - Pulse-app-network
+
+  # Banco de dados
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: app
+      MYSQL_USER: Pablo_K
+      MYSQL_PASSWORD: P4bl01234.
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql-data:/var/lib/mysql
+    security_opt:
+      - seccomp:unconfined
+    networks:
+      - Pulse-app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "Pablo_K", "-pP4bl01234."]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Frontend Vue
+  frontend:
+    build:
+      context: ./Frontend
+    container_name: vue-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./Frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host --port 5173
+    security_opt:
+      - seccomp:unconfined
+    networks:
+      - Pulse-app-network
+
+
+
+  rabbitmq:
+    build:
+      context: ./RabbitMQ
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # Management UI
+      - "1883:1883"
+    volumes:
+      - ./RabbitMQ/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
+      - ./RabbitMQ/definitions.json:/etc/rabbitmq/definitions.json
+    environment:
+      RABBITMQ_CONFIG_FILE: /etc/rabbitmq/rabbitmq
+    security_opt:
+      - seccomp:unconfined
+    networks:
+      - Pulse-app-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  
+  worker:
+    build:
+      context: ./laravel
+    container_name: laravel-worker
+    volumes:
+      - ./laravel:/var/www
+    command: php artisan mqtt:consume
+    depends_on:
+      backend:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - seccomp:unconfined
+    networks:
+      - Pulse-app-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: Pablo_K
+      PMA_PASSWORD: P4bl01234.
+    ports:
+      - "8081:80"
+    depends_on:
+      - mysql
+    security_opt:
+      - seccomp:unconfined
+    networks:
+      - Pulse-app-network
+
+networks:
+  Pulse-app-network:
+
+volumes:
+  mysql-data:

@@ -1,0 +1,6 @@
+{
+  "appId": "com.seuapp.mobile",
+  "appName": "SeuApp",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
