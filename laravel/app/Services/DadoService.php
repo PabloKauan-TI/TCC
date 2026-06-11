@@ -8,7 +8,6 @@ use App\Models\Setor;
 use App\Models\Terminal;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DadoService
@@ -68,21 +67,15 @@ class DadoService
             ->selectRaw("
                 {$dadoTable}.aparelho_id,
                 {$aparelhoTable}.name as aparelho,
+                {$dadoTable}.data,
                 DATE({$dadoTable}.data) as dia,
                 HOUR({$dadoTable}.data) as hora,
-                SUM({$dadoTable}.energy) as consumo,
-                AVG({$dadoTable}.power) as potencia_media,
-                COUNT(*) as leituras
+                {$dadoTable}.energy as consumo,
+                {$dadoTable}.power
             ")
-            ->groupBy(
-                "{$dadoTable}.aparelho_id",
-                "{$aparelhoTable}.name",
-                DB::raw("DATE({$dadoTable}.data)"),
-                DB::raw("HOUR({$dadoTable}.data)")
-            )
-            ->orderBy('dia')
-            ->orderBy('hora')
-            ->orderBy("{$aparelhoTable}.name");
+            ->orderBy("{$aparelhoTable}.name")
+            ->orderBy("{$dadoTable}.data")
+            ->orderBy("{$dadoTable}.id");
 
         if ($user) {
             $query->where("{$terminalTable}.user_id", $user->id);
@@ -102,24 +95,30 @@ class DadoService
             ->groupBy('aparelho_id')
             ->map(function ($registrosDoAparelho) {
                 $primeiroRegistro = $registrosDoAparelho->first();
+                $ultimaLeituraDoAparelho = $registrosDoAparelho->last();
 
                 return [
                     'aparelho_id' => $primeiroRegistro->aparelho_id,
                     'aparelho' => $primeiroRegistro->aparelho,
-                    'consumo_total' => round((float) $registrosDoAparelho->sum('consumo'), 3),
+                    'consumo_total' => round((float) $ultimaLeituraDoAparelho->consumo, 3),
                     'dias' => $registrosDoAparelho
                         ->groupBy('dia')
                         ->map(function ($registrosDoDia, $dia) {
+                            $ultimaLeituraDoDia = $registrosDoDia->last();
+
                             return [
                                 'data' => $dia,
-                                'consumo_total' => round((float) $registrosDoDia->sum('consumo'), 3),
+                                'consumo_total' => round((float) $ultimaLeituraDoDia->consumo, 3),
                                 'horas' => $registrosDoDia
-                                    ->map(function ($registro) {
+                                    ->groupBy('hora')
+                                    ->map(function ($registrosDaHora, $hora) {
+                                        $ultimaLeituraDaHora = $registrosDaHora->last();
+
                                         return [
-                                            'hora' => (int) $registro->hora,
-                                            'consumo' => round((float) $registro->consumo, 3),
-                                            'potencia_media' => round((float) $registro->potencia_media, 3),
-                                            'leituras' => (int) $registro->leituras,
+                                            'hora' => (int) $hora,
+                                            'consumo' => round((float) $ultimaLeituraDaHora->consumo, 3),
+                                            'potencia_media' => round((float) $registrosDaHora->avg('power'), 3),
+                                            'leituras' => $registrosDaHora->count(),
                                         ];
                                     })
                                     ->values()
