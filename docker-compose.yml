@@ -39,24 +39,6 @@ services:
       timeout: 5s
       retries: 20
 
-  # Frontend Vue
-  frontend:
-    build:
-      context: ./Frontend
-    container_name: vue-frontend
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./Frontend:/app
-      - /app/node_modules
-    command: npm run dev -- --host --port 5173
-    security_opt:
-      - seccomp:unconfined
-    networks:
-      - Pulse-app-network
-
-
-
   rabbitmq:
     build:
       context: ./RabbitMQ
