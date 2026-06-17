@@ -3,13 +3,13 @@ from app.database.queries import (
 )
 
 def load_history(
-    client_id,
-    sector_id=None,
-    device_id=None
+    terminal_id,
+    setor_id=None,
+    aparelho_id=None
 ):
 
     return get_measurements(
-        client_id,
-        sector_id,
-        device_id
+        terminal_id,
+        setor_id,
+        aparelho_id
     )

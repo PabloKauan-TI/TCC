@@ -3,6 +3,9 @@ from fastapi import APIRouter
 from app.schemas.prediction_request import (
     PredictionRequest
 )
+from app.schemas.prediction_response import (
+    PredictionResponse
+)
 
 from app.services.prediction_service import (
     predict
@@ -13,15 +16,11 @@ router = APIRouter(
     tags=["Prediction"]
 )
 
-@router.post("/")
+@router.post("/", response_model=PredictionResponse)
 def make_prediction(
     request: PredictionRequest
 ):
 
-    result = predict(
-        request
-    )
-
     return {
-        "predictions": result
+        "predictions": predict(request)
     }

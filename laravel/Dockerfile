@@ -27,7 +27,8 @@ RUN docker-php-ext-install \
     pcntl \
     bcmath \
     gd \
-    sockets
+    sockets \
+    fileinfo
 
 # Instalar Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

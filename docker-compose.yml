@@ -28,7 +28,7 @@ services:
     ports:
       - "3306:3306"
     volumes:
-      - ./mysql-data:/var/lib/mysql
+      - mysql-data:/var/lib/mysql
     security_opt:
       - seccomp:unconfined
     networks:
@@ -75,6 +75,21 @@ services:
         condition: service_started
       rabbitmq:
         condition: service_healthy
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - seccomp:unconfined
+    networks:
+      - Pulse-app-network
+
+  predictor:
+    build:
+      context: ./predictor
+    container_name: predictor
+    ports:
+      - "8002:8000"
+    depends_on:
       mysql:
         condition: service_healthy
     restart: unless-stopped
