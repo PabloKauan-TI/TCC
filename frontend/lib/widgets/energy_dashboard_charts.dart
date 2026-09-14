@@ -89,7 +89,7 @@ class EnergyDashboardCharts extends StatelessWidget {
 
             // Altura fixa evita problemas de tamanho
             // com os gráficos.
-            mainAxisExtent: 320,
+            mainAxisExtent: 325,
           ),
           itemCount: charts.length,
           itemBuilder: (context, index) {
@@ -517,53 +517,56 @@ class _ChartContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
       width: double.infinity,
-
       padding: const EdgeInsets.all(20),
-
       decoration: BoxDecoration(
-        color: Colors.white,
-
+        color: theme.cardTheme.color ?? theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.black.withValues(alpha: 0.05),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
-
             offset: const Offset(0, 4),
           ),
         ],
       ),
-
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-
         children: [
           // ==========================================
           // TÍTULO
           // ==========================================
           Text(
             title,
-
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
           ),
-
           const SizedBox(height: 3),
-
           // ==========================================
           // SUBTÍTULO
           // ==========================================
           Text(
             subtitle,
-
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: TextStyle(
+              fontSize: 12,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-
           const SizedBox(height: 15),
-
           // ==========================================
           // GRÁFICO
           //

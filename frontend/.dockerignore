@@ -1,8 +1,9 @@
-.packages
+.git
+.dart_tool/
+.build/
 build/
+.packages
+.pub/
 .pub-cache/
-.idea/
-.vscode/
-.git/
-.gitignore
-*.log
+android/.gradle/
+ios/Pods/
