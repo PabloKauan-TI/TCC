@@ -1,0 +1,8 @@
+.packages
+build/
+.pub-cache/
+.idea/
+.vscode/
+.git/
+.gitignore
+*.log

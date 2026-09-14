@@ -116,6 +116,31 @@ services:
     networks:
       - Pulse-app-network
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    networks:
+      - Pulse-app-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: laravel-nginx
+    ports:
+      - "8100:80"
+    volumes:
+      - ./laravel:/var/www
+      - ./nginx/laravel.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+    networks:
+      - Pulse-app-network
+    restart: unless-stopped
+
 networks:
   Pulse-app-network:
 
