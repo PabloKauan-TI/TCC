@@ -14,9 +14,6 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
   final TextEditingController _wifiController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  // =========================
-  // APARELHOS CADASTRADOS
-  // =========================
   final List<Map<String, dynamic>> _appliances = [
     {
       'id': 1,
@@ -76,9 +73,6 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
 
-                    // =========================
-                    // NOME
-                    // =========================
                     TextField(
                       controller: _nameController,
                       decoration: const InputDecoration(
@@ -91,9 +85,7 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
 
                     const SizedBox(height: 16),
 
-                    // =========================
-                    // APARELHO
-                    // =========================
+
                     DropdownButtonFormField<int>(
                       value: _selectedApplianceId,
                       decoration: const InputDecoration(
@@ -124,9 +116,7 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
 
                     const SizedBox(height: 16),
 
-                    // =========================
-                    // MAC
-                    // =========================
+
                     TextField(
                       controller: _macController,
                       decoration: const InputDecoration(
@@ -139,9 +129,7 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
 
                     const SizedBox(height: 16),
 
-                    // =========================
-                    // WI-FI
-                    // =========================
+
                     TextField(
                       controller: _wifiController,
                       decoration: const InputDecoration(
@@ -154,9 +142,7 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
 
                     const SizedBox(height: 16),
 
-                    // =========================
-                    // SENHA
-                    // =========================
+
                     TextField(
                       controller: _passwordController,
                       obscureText: true,
@@ -171,9 +157,6 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
                 ),
               ),
 
-              // =========================
-              // BOTÕES
-              // =========================
               actions: [
                 TextButton(
                   onPressed: () {
@@ -250,9 +233,7 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
         child: TerminalsWidget(),
       ),
 
-      // =========================
-      // BOTÃO FLUTUANTE
-      // =========================
+
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _abrirModalCadastro,
         icon: const Icon(Icons.add),

@@ -91,9 +91,6 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    // =========================
-    // FILTRO DA BUSCA
-    // =========================
     final search = _searchController.text.toLowerCase().trim();
 
     final filteredTerminals = _terminals.where((terminal) {
@@ -109,9 +106,6 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // =========================
-        // CAMPO DE BUSCA
-        // =========================
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
@@ -136,6 +130,8 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+                fillColor: scheme.onSecondary,
+                filled: true,
               ),
             ),
           ),
@@ -143,16 +139,10 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
 
         const SizedBox(height: 20),
 
-        // =========================
-        // TABELA
-        // =========================
         Card(
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              // =========================
-              // CABEÇALHO
-              // =========================
               Container(
                 color: scheme.surfaceContainerHigh,
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -195,14 +185,14 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
                 ),
               ),
 
-              // =========================
-              // TERMINAIS FILTRADOS
-              // =========================
               for (final terminal in filteredTerminals)
                 Container(
                   decoration: BoxDecoration(
                     border: Border(
-                      top: BorderSide(color: scheme.outlineVariant),
+                      top: BorderSide(
+                        color: scheme.outline.withValues(alpha: 0.5),
+                        width: 0.5,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -296,9 +286,6 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
                   ),
                 ),
 
-              // =========================
-              // NENHUM RESULTADO
-              // =========================
               if (filteredTerminals.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),
@@ -310,9 +297,6 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
 
         const SizedBox(height: 12),
 
-        // =========================
-        // CONTADOR
-        // =========================
         Text(
           '${filteredTerminals.length} terminais encontrados.',
           style: theme.textTheme.bodySmall?.copyWith(

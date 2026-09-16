@@ -101,9 +101,6 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    // =========================
-    // FILTRO DA BUSCA
-    // =========================
     final search = _searchController.text.toLowerCase().trim();
 
     final filteredAppliances = _appliances.where((appliance) {
@@ -122,9 +119,6 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // =========================
-        // CAMPO DE BUSCA
-        // =========================
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -151,6 +145,8 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+                fillColor: scheme.onSecondary,
+                filled: true,
               ),
             ),
           ),
@@ -158,16 +154,11 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
 
         const SizedBox(height: 20),
 
-        // =========================
-        // TABELA
-        // =========================
         Card(
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              // =========================
-              // CABEÇALHO
-              // =========================
+
               Container(
                 color: scheme.surfaceContainerHigh,
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -227,15 +218,14 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
                 ),
               ),
 
-              // =========================
-              // APARELHOS FILTRADOS
-              // =========================
+
               for (final appliance in filteredAppliances)
                 Container(
                   decoration: BoxDecoration(
                     border: Border(
                       top: BorderSide(
-                        color: scheme.outlineVariant,
+                        color: scheme.outline.withValues(alpha: 0.5),
+                        width: 0.5,
                       ),
                     ),
                   ),
@@ -333,9 +323,7 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
                   ),
                 ),
 
-              // =========================
-              // NENHUM RESULTADO
-              // =========================
+
               if (filteredAppliances.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),
@@ -349,9 +337,6 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
 
         const SizedBox(height: 12),
 
-        // =========================
-        // CONTADOR
-        // =========================
         Text(
           '${filteredAppliances.length} aparelhos encontrados.',
           style: theme.textTheme.bodySmall?.copyWith(

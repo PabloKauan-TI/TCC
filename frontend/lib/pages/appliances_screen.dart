@@ -40,9 +40,7 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // =========================
-                // NOME
-                // =========================
+
                 TextField(
                   controller: _nameController,
                   decoration: const InputDecoration(
@@ -55,9 +53,6 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
 
                 const SizedBox(height: 16),
 
-                // =========================
-                // FABRICANTE
-                // =========================
                 TextField(
                   controller: _manufacturerController,
                   decoration: const InputDecoration(
@@ -70,9 +65,6 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
 
                 const SizedBox(height: 16),
 
-                // =========================
-                // VOLTAGEM
-                // =========================
                 TextField(
                   controller: _voltageController,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -89,9 +81,6 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
 
                 const SizedBox(height: 16),
 
-                // =========================
-                // POWER
-                // =========================
                 TextField(
                   controller: _powerController,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -109,9 +98,6 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
             ),
           ),
 
-          // =========================
-          // BOTÕES
-          // =========================
           actions: [
             TextButton(
               onPressed: () {
@@ -174,9 +160,6 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
         child: AppliancesWidget(),
       ),
 
-      // =========================
-      // BOTÃO FLUTUANTE
-      // =========================
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _abrirModalCadastro,
         icon: const Icon(Icons.add),

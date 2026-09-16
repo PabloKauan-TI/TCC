@@ -59,10 +59,6 @@ class EnergyDashboardCharts extends StatelessWidget {
           _FinancialSummary(gastoAtual: gastoAtual, limiteMensal: limiteMensal),
         ];
 
-        // ==========================================
-        // MOBILE
-        // 1 gráfico por linha
-        // ==========================================
         if (isMobile) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,10 +71,6 @@ class EnergyDashboardCharts extends StatelessWidget {
           );
         }
 
-        // ==========================================
-        // DESKTOP / TABLET
-        // 2 gráficos por linha
-        // ==========================================
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -87,8 +79,7 @@ class EnergyDashboardCharts extends StatelessWidget {
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
 
-            // Altura fixa evita problemas de tamanho
-            // com os gráficos.
+            // Altura fixa evita problemas de tamanho com os gráficos.
             mainAxisExtent: 325,
           ),
           itemCount: charts.length,
@@ -100,10 +91,6 @@ class EnergyDashboardCharts extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// GRÁFICO DE GASTO MENSAL
-// ============================================================
 
 class _MonthlyExpenseChart extends StatelessWidget {
   final List<MonthlyExpense> gastos;
@@ -199,9 +186,6 @@ class _MonthlyExpenseChart extends StatelessWidget {
           ),
 
           lineBarsData: [
-            // ==========================================
-            // HISTÓRICO
-            // ==========================================
             LineChartBarData(
               spots: [
                 for (int i = 0; i < gastos.length; i++)
@@ -217,9 +201,6 @@ class _MonthlyExpenseChart extends StatelessWidget {
               belowBarData: BarAreaData(show: true),
             ),
 
-            // ==========================================
-            // PREVISÃO
-            // ==========================================
             LineChartBarData(
               spots: [
                 FlSpot((gastos.length - 1).toDouble(), gastos.last.valor),
@@ -246,9 +227,6 @@ class _MonthlyExpenseChart extends StatelessWidget {
   }
 }
 
-// ============================================================
-// CONSUMO POR SETOR
-// ============================================================
 
 class _SectorConsumptionChart extends StatelessWidget {
   final List<SectorConsumption> setores;
@@ -334,10 +312,6 @@ class _SectorConsumptionChart extends StatelessWidget {
   }
 }
 
-// ============================================================
-// PRINCIPAIS APARELHOS
-// ============================================================
-
 class _TopDevicesChart extends StatelessWidget {
   final List<DeviceConsumption> aparelhos;
 
@@ -358,9 +332,6 @@ class _TopDevicesChart extends StatelessWidget {
       subtitle: 'Participação no consumo',
       child: Row(
         children: [
-          // ==========================================
-          // GRÁFICO DE PIZZA
-          // ==========================================
           Expanded(
             flex: 3,
             child: SizedBox(
@@ -392,9 +363,6 @@ class _TopDevicesChart extends StatelessWidget {
 
           const SizedBox(width: 12),
 
-          // ==========================================
-          // LEGENDA
-          // ==========================================
           Expanded(
             flex: 2,
             child: Column(
@@ -420,9 +388,6 @@ class _TopDevicesChart extends StatelessWidget {
   }
 }
 
-// ============================================================
-// RESUMO FINANCEIRO
-// ============================================================
 
 class _FinancialSummary extends StatelessWidget {
   final double gastoAtual;
@@ -437,8 +402,6 @@ class _FinancialSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final percentual = limiteMensal > 0 ? gastoAtual / limiteMensal : 0.0;
 
-    // Corrigido:
-    // clamp retorna num, então usamos toDouble().
     final percentualExibido = (percentual * 100).clamp(0.0, 100.0).toDouble();
 
     return _ChartContainer(
@@ -448,9 +411,6 @@ class _FinancialSummary extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // ==========================================
-            // INDICADOR CIRCULAR
-            // ==========================================
             SizedBox(
               width: 150,
               height: 150,
@@ -500,9 +460,6 @@ class _FinancialSummary extends StatelessWidget {
   }
 }
 
-// ============================================================
-// CONTAINER DOS GRÁFICOS
-// ============================================================
 
 class _ChartContainer extends StatelessWidget {
   final String title;
@@ -544,9 +501,6 @@ class _ChartContainer extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ==========================================
-          // TÍTULO
-          // ==========================================
           Text(
             title,
             style: TextStyle(
@@ -556,9 +510,6 @@ class _ChartContainer extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          // ==========================================
-          // SUBTÍTULO
-          // ==========================================
           Text(
             subtitle,
             style: TextStyle(
@@ -567,13 +518,6 @@ class _ChartContainer extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 15),
-          // ==========================================
-          // GRÁFICO
-          //
-          // IMPORTANTE:
-          // altura definida para evitar
-          // "Cannot hit test a render box with no size"
-          // ==========================================
           SizedBox(height: 220, width: double.infinity, child: child),
         ],
       ),

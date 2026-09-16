@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // ==========================================
-  // CORES PRIMÁRIAS E DA MARCA
-  // ==========================================
   static const Color primaryColor = Color.fromARGB(255, 183, 192, 21);
   static const Color secondaryColor = Color(0xFF26A69A);
   static const Color accentGreen = Color(0xFF00BF6D);
 
-  // ==========================================
-  // CONTROLE GLOBAL DE TEMA (LIGHT / DARK)
-  // ==========================================
   static final ValueNotifier<ThemeMode> themeModeNotifier =
       ValueNotifier<ThemeMode>(ThemeMode.system);
 
@@ -32,21 +26,18 @@ class AppTheme {
     themeModeNotifier.value = mode;
   }
 
-  // ==========================================
-  // TEMA CLARO (LIGHT THEME)
-  // ==========================================
   static ThemeData get lightTheme {
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
       primary: primaryColor,
       onPrimary: Colors.white,
       secondary: secondaryColor,
-      onSecondary: Colors.white,
+      onSecondary: Color.fromARGB(255, 224, 223, 223),
       error: Color(0xFFBA1A1A),
       onError: Colors.white,
       surface: Color(0xFFFFFFFF),
       onSurface: Color(0xFF1C1B1F),
-      surfaceContainerHighest: Color(0xFFF1F4F9),
+      surfaceContainerHighest: Color.fromARGB(255, 159, 160, 161),
       onSurfaceVariant: Color(0xFF49454F),
       outline: Color(0xFF79747E),
       shadow: Color(0x15000000),
@@ -99,9 +90,6 @@ class AppTheme {
     );
   }
 
-  // ==========================================
-  // TEMA ESCURO (DARK THEME)
-  // ==========================================
   static ThemeData get darkTheme {
     const colorScheme = ColorScheme(
       brightness: Brightness.dark,

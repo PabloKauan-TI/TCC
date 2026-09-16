@@ -98,6 +98,8 @@ class _SectorsWidgetState extends State<SectorsWidget> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+                fillColor: scheme.onSecondary,
+                filled: true,
               ),
             ),
           ),
@@ -142,7 +144,10 @@ class _SectorsWidgetState extends State<SectorsWidget> {
                 Container(
                   decoration: BoxDecoration(
                     border: Border(
-                      top: BorderSide(color: scheme.outlineVariant),
+                      top: BorderSide(
+                        color: scheme.outline.withValues(alpha: 0.5),
+                        width: 0.5,
+                      ),
                     ),
                   ),
                   child: Row(

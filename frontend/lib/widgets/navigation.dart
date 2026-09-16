@@ -17,9 +17,6 @@ class ResponsiveNavBarPage extends StatelessWidget {
     return Scaffold(
       key: _scaffoldKey,
 
-      // =========================
-      // APP BAR
-      // =========================
       appBar: AppBar(
         titleSpacing: 0,
         leading: isLargeScreen
@@ -67,21 +64,12 @@ class ResponsiveNavBarPage extends StatelessWidget {
         ],
       ),
 
-      // =========================
-      // DRAWER MOBILE
-      // =========================
       drawer: isLargeScreen ? null : _drawer(context),
 
-      // =========================
-      // PÁGINA ATUAL
-      // =========================
       body: child,
     );
   }
 
-  // =========================
-  // DRAWER
-  // =========================
 
   Widget _drawer(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
@@ -133,9 +121,6 @@ class ResponsiveNavBarPage extends StatelessWidget {
     );
   }
 
-  // =========================
-  // NAVBAR DESKTOP
-  // =========================
 
   Widget _navBarItems(BuildContext context) {
     return Row(
@@ -160,9 +145,6 @@ class ResponsiveNavBarPage extends StatelessWidget {
   }
 }
 
-// =========================
-// MENU ITEM
-// =========================
 
 class _MenuItem {
   final String title;
@@ -176,9 +158,6 @@ class _MenuItem {
   });
 }
 
-// =========================
-// ROTAS DO MENU
-// =========================
 
 const List<_MenuItem> _menuItems = [
   _MenuItem(
@@ -203,9 +182,6 @@ const List<_MenuItem> _menuItems = [
   ),
 ];
 
-// =========================
-// PROFILE
-// =========================
 
 enum Menu { account, themeToggle, signOut }
 
