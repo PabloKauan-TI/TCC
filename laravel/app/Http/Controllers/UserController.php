@@ -223,24 +223,23 @@ class UserController extends Controller
             )
         ]
     )]
-    function login(Request $request)
+    public function login(Request $request)
     {
         $credentials = $request->validate([
             'email' => 'required|string|email',
             'password' => 'required|string'
         ]);
-
         if (Auth::attempt($credentials)) {
             /** @var \App\Models\User $user */
             $user = Auth::user();
-            $request->session()->regenerate();
-
+            // Gera o Token Sanctum para o Frontend autenticar as próximas requisições
+            $token = $user->createToken('auth_token')->plainTextToken;
             return response()->json([
                 'message' => 'Login realizado com sucesso',
+                'token' => $token,
                 'user' => $user
-            ]);
+            ], 200);
         }
-
         return response()->json(['error' => 'Unauthorized'], 401);
     }
 
@@ -267,19 +266,15 @@ class UserController extends Controller
             )
         ]
     )]
-    function logout(Request $request)
+    public function logout(Request $request)
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        Auth::guard('web')->logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return response()->json([
-            'message' => 'Logout realizado com sucesso'
-        ]);
-
+        /** @var \Laravel\Sanctum\PersonalAccessToken|null $token */
+        $token = $user->currentAccessToken();
+        if ($token) {
+            $token->delete();
+        }
         return response()->json([
             'message' => 'Logout realizado com sucesso'
         ], 200);

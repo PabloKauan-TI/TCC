@@ -1,12 +1,93 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
-import '../templates/root_template.dart';
-import 'home_screen.dart';
+import '../services/user_service.dart';
 
-class SignInScreen extends StatelessWidget {
+class SignInScreen extends StatefulWidget {
+  const SignInScreen({super.key});
+
+  @override
+  State<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends State<SignInScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _userService = UserService();
 
-  SignInScreen({super.key});
+  bool _isLoading = false;
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showToast(String message, {bool isError = true}) {
+    Fluttertoast.showToast(
+      msg: message,
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: isError ? Colors.redAccent : Colors.green,
+      textColor: Colors.white,
+      fontSize: 14.0,
+    );
+  }
+
+  Future<void> _handleLogin() async {
+    // 1. Validação dos campos do formulário
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      // 2. Requisição para a API Laravel POST /api/login
+      final response = await _userService.login(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+
+      _showToast(response['message'] ?? 'Login realizado com sucesso!', isError: false);
+
+      // 3. Só navega para a tela principal se o login for aceito
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, '/dashboard');
+      }
+    } on DioException catch (e) {
+      // 4. Tratamento de erros específicos da API (401 Unauthorized, 422, etc)
+      String errorMessage = 'Erro ao conectar ao servidor';
+
+      if (e.response != null) {
+        final data = e.response?.data;
+        if (data is Map<String, dynamic>) {
+          if (data['message'] != null) {
+            errorMessage = data['message'];
+          } else if (data['error'] != null) {
+            errorMessage = data['error'] == 'Unauthorized' 
+                ? 'E-mail ou senha incorretos' 
+                : data['error'];
+          }
+        } else if (e.response?.statusCode == 401) {
+          errorMessage = 'E-mail ou senha inválidos';
+        }
+      } else if (e.type == DioExceptionType.connectionTimeout ||
+                 e.type == DioExceptionType.receiveTimeout) {
+        errorMessage = 'Tempo de conexão esgotado. Verifique sua rede.';
+      }
+
+      _showToast(errorMessage, isError: true);
+    } catch (e) {
+      _showToast('Ocorreu um erro inesperado. Tente novamente.', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +104,11 @@ class SignInScreen extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     minHeight: constraints.maxHeight,
-                    maxWidth: constraints.maxWidth * 0.8,
+                    maxWidth: constraints.maxWidth > 600 ? 450 : constraints.maxWidth * 0.9,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(height: constraints.maxHeight * 0.08),
                       Icon(Icons.bolt, size: 80, color: primaryColor),
                       const SizedBox(height: 16),
                       Text(
@@ -47,15 +126,18 @@ class SignInScreen extends StatelessWidget {
                           fontSize: 14,
                         ),
                       ),
-                      SizedBox(height: constraints.maxHeight * 0.06),
+                      const SizedBox(height: 32),
                       Form(
                         key: _formKey,
                         child: Column(
                           children: [
+                            // Campo de E-mail
                             TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
                               decoration: InputDecoration(
-                                hintText: 'Telefone ou Usuário',
-                                prefixIcon: const Icon(Icons.person_outline),
+                                hintText: 'E-mail',
+                                prefixIcon: const Icon(Icons.email_outlined),
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 20,
                                   vertical: 16,
@@ -64,18 +146,35 @@ class SignInScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(12),
                                   borderSide: BorderSide.none,
                                 ),
+                                filled: true,
                               ),
-                              keyboardType: TextInputType.phone,
-                              onSaved: (phone) {
-                                // Save it
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Informe seu e-mail';
+                                }
+                                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value.trim())) {
+                                  return 'Informe um e-mail válido';
+                                }
+                                return null;
                               },
                             ),
                             const SizedBox(height: 16),
+
+                            // Campo de Senha
                             TextFormField(
-                              obscureText: true,
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
                               decoration: InputDecoration(
                                 hintText: 'Senha',
                                 prefixIcon: const Icon(Icons.lock_outline),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                  ),
+                                  onPressed: () {
+                                    setState(() => _obscurePassword = !_obscurePassword);
+                                  },
+                                ),
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 20,
                                   vertical: 16,
@@ -84,30 +183,23 @@ class SignInScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(12),
                                   borderSide: BorderSide.none,
                                 ),
+                                filled: true,
                               ),
-                              onSaved: (password) {
-                                // Save it
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Informe sua senha';
+                                }
+                                return null;
                               },
                             ),
                             const SizedBox(height: 24),
+
+                            // Botão de Entrar com indicador de progresso
                             SizedBox(
                               width: double.infinity,
                               height: 48,
                               child: ElevatedButton(
-                                onPressed: () {
-                                  if (_formKey.currentState!.validate()) {
-                                    _formKey.currentState!.save();
-                                    Navigator.pushReplacement(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            const RootTemplate(
-                                              child: HomeScreen(),
-                                            ),
-                                      ),
-                                    );
-                                  }
-                                },
+                                onPressed: _isLoading ? null : _handleLogin,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: primaryColor,
                                   foregroundColor: theme.colorScheme.onPrimary,
@@ -115,13 +207,22 @@ class SignInScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                                child: const Text(
-                                  "Entrar",
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        height: 22,
+                                        width: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text(
+                                        "Entrar",
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                               ),
                             ),
                             const SizedBox(height: 16),

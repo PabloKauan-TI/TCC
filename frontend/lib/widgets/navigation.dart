@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../app_theme.dart';
+import '../services/user_service.dart';
 
 class ResponsiveNavBarPage extends StatelessWidget {
   final Widget child;
@@ -116,6 +117,21 @@ class ResponsiveNavBarPage extends StatelessWidget {
               },
             ),
           ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.logout, color: Colors.redAccent),
+            title: const Text('Sair', style: TextStyle(color: Colors.redAccent)),
+            onTap: () async {
+              _scaffoldKey.currentState?.closeDrawer();
+              final userService = UserService();
+              try {
+                await userService.logout();
+              } catch (_) {}
+              if (context.mounted) {
+                Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+              }
+            },
+          ),
         ],
       ),
     );
@@ -188,6 +204,18 @@ enum Menu { account, themeToggle, signOut }
 class _ProfileIcon extends StatelessWidget {
   const _ProfileIcon();
 
+  Future<void> _handleLogout(BuildContext context) async {
+    final userService = UserService();
+    try {
+      await userService.logout();
+    } catch (_) {
+      // Mesmo com erro de rede, o token local é removido pelo UserService
+    }
+    if (context.mounted) {
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -195,7 +223,7 @@ class _ProfileIcon extends StatelessWidget {
     return PopupMenuButton<Menu>(
       icon: const Icon(Icons.person),
       offset: const Offset(0, 40),
-      onSelected: (Menu item) {
+      onSelected: (Menu item) async {
         switch (item) {
           case Menu.account:
             Navigator.pushNamed(context, '/account');
@@ -204,7 +232,7 @@ class _ProfileIcon extends StatelessWidget {
             AppTheme.toggleTheme(context);
             break;
           case Menu.signOut:
-            Navigator.pushReplacementNamed(context, '/login');
+            await _handleLogout(context);
             break;
         }
       },
@@ -215,7 +243,16 @@ class _ProfileIcon extends StatelessWidget {
             value: Menu.themeToggle,
             child: Text(isDark ? 'Tema Claro' : 'Tema Escuro'),
           ),
-          const PopupMenuItem<Menu>(value: Menu.signOut, child: Text('Sair')),
+          const PopupMenuItem<Menu>(
+            value: Menu.signOut,
+            child: Row(
+              children: [
+                Icon(Icons.logout, size: 18, color: Colors.redAccent),
+                SizedBox(width: 8),
+                Text('Sair', style: TextStyle(color: Colors.redAccent)),
+              ],
+            ),
+          ),
         ];
       },
     );

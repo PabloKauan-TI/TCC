@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
@@ -10,7 +11,16 @@ class ApiClient {
 
   // Para emulador Android use: 'http://10.0.2.2:8000/api'
   // Para Web / Desktop / Dispositivo físico na mesma rede: 'http://192.168.x.x:8000/api' ou 'http://localhost:8000/api'
-  static const String baseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8000/api');
+  static String get baseUrl {
+    const envUrl = String.fromEnvironment('API_URL');
+    if (envUrl.isNotEmpty) return envUrl;
+    if (kIsWeb) {
+      return 'http://localhost:8100/api'; // Porta correta do Nginx no Docker
+    } else {
+      // Emulador Android nativo
+      return 'http://10.0.2.2:8100/api';
+    }
+  }
 
   ApiClient._internal() {
     dio = Dio(
