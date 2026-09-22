@@ -87,8 +87,8 @@ class AparelhoController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string',
-            'power' => 'required|decimal:2',
-            'voltage' => 'required|decimal:2',
+            'power' => 'required|numeric',
+            'voltage' => 'required|numeric',
             'marca' => 'required|string',
             'setor_id' => 'required|integer'
         ]);
@@ -138,8 +138,8 @@ class AparelhoController extends Controller
     {
         $data = $request->validate([
             'name' => 'sometimes|required|string',
-            'power' => 'sometimes|required|decimal:2',
-            'voltage' => 'sometimes|required|decimal:2',
+            'power' => 'sometimes|required|numeric',
+            'voltage' => 'sometimes|required|numeric',
             'marca' => 'sometimes|required|string',
             'setor_id' => 'sometimes|required|integer'
         ]);

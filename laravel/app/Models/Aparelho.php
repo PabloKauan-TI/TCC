@@ -24,8 +24,8 @@ class Aparelho extends Model
     protected function casts(): array
     {
         return [
-            'power' => 'decimal:2',
-            'voltage' => 'decimal:2',
+            'power' => 'float',
+            'voltage' => 'float',
         ];
     }
 }

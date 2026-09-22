@@ -1,45 +1,26 @@
 import 'package:flutter/material.dart';
+import '../services/aparelho_service.dart';
 
 class AppliancesWidget extends StatefulWidget {
   const AppliancesWidget({super.key});
 
   @override
-  State<AppliancesWidget> createState() => _AppliancesWidgetState();
+  State<AppliancesWidget> createState() => AppliancesWidgetState();
 }
 
-class _AppliancesWidgetState extends State<AppliancesWidget> {
+class AppliancesWidgetState extends State<AppliancesWidget> {
+  final AparelhoService _aparelhoService = AparelhoService();
   final TextEditingController _searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> _appliances = [
-    {
-      'id': 1,
-      'name': 'Geladeira',
-      'manufacturer': 'Esmaltec',
-      'voltage': '220 V',
-      'power': '145 W',
-    },
-    {
-      'id': 2,
-      'name': 'Freezer',
-      'manufacturer': 'Consul',
-      'voltage': '220 V',
-      'power': '145 W',
-    },
-    {
-      'id': 3,
-      'name': 'Micro-ondas',
-      'manufacturer': 'Electrolux',
-      'voltage': '127 V',
-      'power': '145 W',
-    },
-    {
-      'id': 4,
-      'name': 'Ar-condicionado',
-      'manufacturer': 'LG',
-      'voltage': '220 V',
-      'power': '145 W',
-    },
-  ];
+  List<dynamic> _appliances = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    carregarAparelhos();
+  }
 
   @override
   void dispose() {
@@ -47,46 +28,159 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
     super.dispose();
   }
 
+  /// Busca os aparelhos da API
+  Future<void> carregarAparelhos() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final data = await _aparelhoService.getAll();
+      setState(() {
+        _appliances = data;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Erro ao carregar aparelhos: $e';
+        _isLoading = false;
+      });
+    }
+  }
+
+  /// Modal e chamada de Edição
   void _editAppliance(Map<String, dynamic> appliance) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Editar ${appliance['name']}'),
-      ),
+    final nameCtrl = TextEditingController(text: appliance['name']?.toString() ?? '');
+    final marcaCtrl = TextEditingController(text: (appliance['marca'] ?? appliance['manufacturer'])?.toString() ?? '');
+    final voltCtrl = TextEditingController(text: appliance['voltage']?.toString() ?? '');
+    final powerCtrl = TextEditingController(text: appliance['power']?.toString() ?? '');
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Editar aparelho'),
+          content: SizedBox(
+            width: 450,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nome',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: marcaCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Fabricante / Marca',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: voltCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Voltagem (V)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: powerCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Potência (W)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                final marca = marcaCtrl.text.trim();
+                final voltage = double.tryParse(voltCtrl.text.replaceAll(',', '.'));
+                final power = double.tryParse(powerCtrl.text.replaceAll(',', '.'));
+
+
+                if (name.isEmpty || marca.isEmpty || voltage == null || power == null) {
+                  return;
+                }
+
+                Navigator.pop(context);
+
+                try {
+                  await _aparelhoService.update(appliance['id'], {
+                    'name': name,
+                    'marca': marca,
+                    'voltage': voltage.toStringAsFixed(2),
+                    'power': power.toStringAsFixed(2),
+                  });
+                  await carregarAparelhos();
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Aparelho atualizado com sucesso!')),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Erro ao atualizar: $e')),
+                    );
+                  }
+                }
+              },
+              child: const Text('Salvar'),
+            ),
+          ],
+        );
+      },
     );
   }
 
+  /// Modal e chamada de Exclusão
   void _deleteAppliance(Map<String, dynamic> appliance) {
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
           title: const Text('Excluir aparelho'),
-          content: Text(
-            'Tem certeza que deseja excluir '
-            '${appliance['name']}?',
-          ),
+          content: Text('Tem certeza que deseja excluir "${appliance['name']}"?'),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
+              onPressed: () => Navigator.pop(context),
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              onPressed: () {
-                setState(() {
-                  _appliances.removeWhere(
-                    (item) => item['id'] == appliance['id'],
-                  );
-                });
-
+              onPressed: () async {
                 Navigator.pop(context);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Aparelho excluído com sucesso.'),
-                  ),
-                );
+                try {
+                  await _aparelhoService.delete(appliance['id']);
+                  await carregarAparelhos();
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Aparelho excluído com sucesso.')),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Erro ao excluir: $e')),
+                    );
+                  }
+                }
               },
               child: const Text('Excluir'),
             ),
@@ -101,17 +195,40 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final search = _searchController.text.toLowerCase().trim();
+    if (_isLoading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32.0),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
 
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          children: [
+            Text(_errorMessage!, style: TextStyle(color: scheme.error)),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              onPressed: carregarAparelhos,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Tentar novamente'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final search = _searchController.text.toLowerCase().trim();
     final filteredAppliances = _appliances.where((appliance) {
-      final name = appliance['name'].toString().toLowerCase();
-      final manufacturer =
-          appliance['manufacturer'].toString().toLowerCase();
-      final voltage = appliance['voltage'].toString().toLowerCase();
-      final power = appliance['power'].toString().toLowerCase();
+      final name = (appliance['name'] ?? '').toString().toLowerCase();
+      final marca = (appliance['marca'] ?? appliance['manufacturer'] ?? '').toString().toLowerCase();
+      final voltage = (appliance['voltage'] ?? '').toString().toLowerCase();
+      final power = (appliance['power'] ?? '').toString().toLowerCase();
 
       return name.contains(search) ||
-          manufacturer.contains(search) ||
+          marca.contains(search) ||
           voltage.contains(search) ||
           power.contains(search);
     }).toList();
@@ -119,23 +236,19 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // CAMPO DE BUSCA
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 500,
-            ),
+            constraints: const BoxConstraints(maxWidth: 500),
             child: TextField(
               controller: _searchController,
-              onChanged: (_) {
-                setState(() {});
-              },
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: 'Buscar aparelho...',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear),
-                        tooltip: 'Limpar busca',
                         onPressed: () {
                           _searchController.clear();
                           setState(() {});
@@ -154,11 +267,11 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
 
         const SizedBox(height: 20),
 
+        // TABELA DE APARELHOS
         Card(
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-
               Container(
                 color: scheme.surfaceContainerHigh,
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -168,56 +281,30 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
                       flex: 3,
                       child: Padding(
                         padding: EdgeInsets.only(left: 16),
-                        child: Text(
-                          'Nome',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: Text('Nome', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ),
                     Expanded(
                       flex: 3,
-                      child: Text(
-                        'Fabricante',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: Text('Fabricante', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                     Expanded(
                       flex: 2,
-                      child: Text(
-                        'Voltagem',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: Text('Voltagem', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                     Expanded(
                       flex: 2,
-                      child: Text(
-                        'Power',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: Text('Potência', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                     SizedBox(
                       width: 56,
                       child: Center(
-                        child: Text(
-                          'Ações',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: Text('Ações', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],
                 ),
               ),
-
 
               for (final appliance in filteredAppliances)
                 Container(
@@ -231,69 +318,39 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
                   ),
                   child: Row(
                     children: [
-                      // NOME
                       Expanded(
                         flex: 3,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           child: Text(
-                            appliance['name'],
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w500,
-                            ),
+                            appliance['name']?.toString() ?? '',
+                            style: const TextStyle(fontWeight: FontWeight.w500),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
-
-                      // FABRICANTE
                       Expanded(
                         flex: 3,
                         child: Text(
-                          appliance['manufacturer'],
+                          (appliance['marca'] ?? appliance['manufacturer'])?.toString() ?? '',
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-
-                      // VOLTAGEM
                       Expanded(
                         flex: 2,
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 8),
-                            Text(appliance['voltage']),
-                          ],
-                        ),
+                        child: Text('${appliance['voltage']} V'),
                       ),
-
-                      // POWER
                       Expanded(
                         flex: 2,
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 8),
-                            Text(appliance['power']),
-                          ],
-                        ),
+                        child: Text('${appliance['power']} W'),
                       ),
-
-                      // AÇÕES
                       SizedBox(
                         width: 56,
                         child: PopupMenuButton<String>(
                           icon: const Icon(Icons.more_vert),
-                          tooltip: 'Ações',
                           onSelected: (value) {
-                            if (value == 'edit') {
-                              _editAppliance(appliance);
-                            }
-
-                            if (value == 'delete') {
-                              _deleteAppliance(appliance);
-                            }
+                            if (value == 'edit') _editAppliance(appliance);
+                            if (value == 'delete') _deleteAppliance(appliance);
                           },
                           itemBuilder: (context) => const [
                             PopupMenuItem(
@@ -323,13 +380,10 @@ class _AppliancesWidgetState extends State<AppliancesWidget> {
                   ),
                 ),
 
-
               if (filteredAppliances.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Nenhum aparelho encontrado.',
-                  ),
+                  child: Text('Nenhum aparelho encontrado.'),
                 ),
             ],
           ),

@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('aparelhos', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->decimal('power', 10, 2);
-            $table->decimal('voltage', 10, 2);
+            $table->float('power', 2);
+            $table->float('voltage', 2);
             $table->string('marca', 255);
             $table->foreignId('setor_id')->constrained('setors')->onDelete('cascade');
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');

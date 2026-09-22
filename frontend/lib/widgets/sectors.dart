@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
+import '../services/setor_service.dart';
 
 class SectorsWidget extends StatefulWidget {
-  const SectorsWidget({super.key});
+  final VoidCallback? onRefreshNeeded;
+
+  const SectorsWidget({super.key, this.onRefreshNeeded});
 
   @override
-  State<SectorsWidget> createState() => _SectorsWidgetState();
+  State<SectorsWidget> createState() => SectorsWidgetState();
 }
 
-class _SectorsWidgetState extends State<SectorsWidget> {
+class SectorsWidgetState extends State<SectorsWidget> {
+  final SetorService _setorService = SetorService();
   final TextEditingController _searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> _sectors = [
-    {'id': 1, 'name': 'Administração'},
-    {'id': 2, 'name': 'Laboratório'},
-    {'id': 3, 'name': 'Produção'},
-    {'id': 4, 'name': 'Almoxarifado'},
-  ];
+  List<dynamic> _sectors = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    carregarSetores();
+  }
 
   @override
   void dispose() {
@@ -23,11 +30,80 @@ class _SectorsWidgetState extends State<SectorsWidget> {
     super.dispose();
   }
 
-  void _editSector(Map<String, dynamic> sector) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Editar ${sector['name']}')));
+  /// Busca os setores da API
+  Future<void> carregarSetores() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final data = await _setorService.getAll();
+      setState(() {
+        _sectors = data;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Erro ao carregar setores: $e';
+        _isLoading = false;
+      });
+    }
   }
 
+  /// Modal e chamada de Edição
+  void _editSector(Map<String, dynamic> sector) {
+    final editController = TextEditingController(text: sector['name']?.toString() ?? '');
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Editar setor'),
+          content: TextField(
+            controller: editController,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Nome do setor',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final novoNome = editController.text.trim();
+                if (novoNome.isEmpty) return;
+
+                Navigator.pop(context);
+                try {
+                  await _setorService.update(sector['id'], novoNome);
+                  await carregarSetores();
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Setor atualizado com sucesso!')),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Erro ao atualizar: $e')),
+                    );
+                  }
+                }
+              },
+              child: const Text('Salvar'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Confirmação e chamada de Exclusão
   void _deleteSector(Map<String, dynamic> sector) {
     showDialog(
       context: context,
@@ -41,16 +117,23 @@ class _SectorsWidgetState extends State<SectorsWidget> {
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              onPressed: () {
-                setState(() {
-                  _sectors.removeWhere((item) => item['id'] == sector['id']);
-                });
-
+              onPressed: () async {
                 Navigator.pop(context);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Setor excluído com sucesso.')),
-                );
+                try {
+                  await _setorService.delete(sector['id']);
+                  await carregarSetores();
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Setor excluído com sucesso.')),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Erro ao excluir: $e')),
+                    );
+                  }
+                }
               },
               child: const Text('Excluir'),
             ),
@@ -65,10 +148,35 @@ class _SectorsWidgetState extends State<SectorsWidget> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final search = _searchController.text.toLowerCase();
+    if (_isLoading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32.0),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
 
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          children: [
+            Text(_errorMessage!, style: TextStyle(color: scheme.error)),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              onPressed: carregarSetores,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Tentar novamente'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final search = _searchController.text.toLowerCase();
     final filteredSectors = _sectors.where((sector) {
-      return sector['name'].toString().toLowerCase().contains(search);
+      final name = sector['name']?.toString().toLowerCase() ?? '';
+      return name.contains(search);
     }).toList();
 
     return Column(
@@ -80,9 +188,7 @@ class _SectorsWidgetState extends State<SectorsWidget> {
             constraints: const BoxConstraints(maxWidth: 500),
             child: TextField(
               controller: _searchController,
-              onChanged: (_) {
-                setState(() {});
-              },
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: 'Buscar setor...',
                 prefixIcon: const Icon(Icons.search),
@@ -139,7 +245,6 @@ class _SectorsWidgetState extends State<SectorsWidget> {
                 ),
               ),
 
-              // RESULTADOS FILTRADOS
               for (final sector in filteredSectors)
                 Container(
                   decoration: BoxDecoration(
@@ -159,25 +264,18 @@ class _SectorsWidgetState extends State<SectorsWidget> {
                             vertical: 14,
                           ),
                           child: Text(
-                            sector['name'],
+                            sector['name']?.toString() ?? '',
                             style: const TextStyle(fontWeight: FontWeight.w500),
                           ),
                         ),
                       ),
-
                       SizedBox(
                         width: 56,
                         child: PopupMenuButton<String>(
                           icon: const Icon(Icons.more_vert),
-                          tooltip: 'Ações',
                           onSelected: (value) {
-                            if (value == 'edit') {
-                              _editSector(sector);
-                            }
-
-                            if (value == 'delete') {
-                              _deleteSector(sector);
-                            }
+                            if (value == 'edit') _editSector(sector);
+                            if (value == 'delete') _deleteSector(sector);
                           },
                           itemBuilder: (context) => const [
                             PopupMenuItem(
@@ -207,7 +305,6 @@ class _SectorsWidgetState extends State<SectorsWidget> {
                   ),
                 ),
 
-              // NENHUM RESULTADO
               if (filteredSectors.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),
