@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
+import '../services/api.dart';
 import '../services/user_service.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -19,6 +20,19 @@ class _SignInScreenState extends State<SignInScreen> {
 
   bool _isLoading = false;
   bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAlreadyLoggedIn();
+  }
+
+  Future<void> _checkAlreadyLoggedIn() async {
+    final token = await ApiClient().storage.read(key: 'auth_token');
+    if (token != null && token.isNotEmpty && mounted) {
+      Navigator.pushReplacementNamed(context, '/dashboard');
+    }
+  }
 
   @override
   void dispose() {
