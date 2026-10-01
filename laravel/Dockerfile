@@ -1,13 +1,12 @@
-FROM php:8.4-fpm-alpine
+FROM php:8.4-cli-alpine
 
-# Instalar dependências do sistema
+# Dependências do sistema
 RUN apk add --no-cache \
     git \
     curl \
     zip \
     unzip \
     bash \
-    supervisor \
     libpng-dev \
     libjpeg-turbo-dev \
     freetype-dev \
@@ -16,9 +15,11 @@ RUN apk add --no-cache \
     linux-headers
 
 # Configurar GD
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg
+RUN docker-php-ext-configure gd \
+    --with-freetype \
+    --with-jpeg
 
-# Instalar extensões PHP necessárias
+# Extensões PHP
 RUN docker-php-ext-install \
     pdo \
     pdo_mysql \
@@ -30,11 +31,27 @@ RUN docker-php-ext-install \
     sockets \
     fileinfo
 
-# Instalar Composer
+# Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 
 COPY . .
 
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader
+RUN composer install \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader
+
+# Permissões
+RUN mkdir -p storage/framework/cache \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
+
+EXPOSE 9000
+
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=9000"]

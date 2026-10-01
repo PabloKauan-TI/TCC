@@ -29,7 +29,7 @@ COPY . .
 
 RUN flutter pub get
 
-RUN flutter build web --release --dart-define=API_URL=http://localhost:8100/api
+RUN flutter build web --release --dart-define=API_URL=http://localhost:9000/api
 
 FROM nginx:alpine
 

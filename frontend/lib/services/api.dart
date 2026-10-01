@@ -15,10 +15,10 @@ class ApiClient {
     const envUrl = String.fromEnvironment('API_URL');
     if (envUrl.isNotEmpty) return envUrl;
     if (kIsWeb) {
-      return 'http://localhost:8100/api'; // Porta correta do Nginx no Docker
+      return 'http://localhost:9000/api'; // Porta correta do Nginx no Docker
     } else {
       // Emulador Android nativo
-      return 'http://10.0.2.2:8100/api';
+      return 'http://10.0.2.2:9000/api';
     }
   }
 
