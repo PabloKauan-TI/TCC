@@ -1,37 +1,50 @@
 import 'package:dio/dio.dart';
+import '../models/appliance_model.dart';
 import 'api.dart';
 
 class AparelhoService {
   final Dio _dio = ApiClient().dio;
 
-  Future<List<dynamic>> getAll() async {
-    final response = await _dio.get('/aparelhos');
-    return response.data as List<dynamic>;
+  Future<List<ApplianceModel>> getAll() async {
+    return ApiClient.safeCall(() async {
+      final response = await _dio.get('/aparelhos');
+      final data = response.data;
+      if (data is List) {
+        return data.map((item) => ApplianceModel.fromJson(item as Map<String, dynamic>)).toList();
+      }
+      return [];
+    });
   }
 
-  Future<Map<String, dynamic>> create({
+  Future<ApplianceModel> create({
     required String name,
     required double power,
     required double voltage,
     required String marca,
     required int setorId,
   }) async {
-    final response = await _dio.post('/aparelhos', data: {
-      'name': name,
-      'power': power,
-      'voltage': voltage,
-      'marca': marca,
-      'setor_id': setorId,
+    return ApiClient.safeCall(() async {
+      final response = await _dio.post('/aparelhos', data: {
+        'name': name,
+        'power': power,
+        'voltage': voltage,
+        'marca': marca,
+        'setor_id': setorId,
+      });
+      return ApplianceModel.fromJson(response.data as Map<String, dynamic>);
     });
-    return response.data;
   }
 
-  Future<Map<String, dynamic>> update(int id, Map<String, dynamic> data) async {
-    final response = await _dio.put('/aparelhos/$id', data: data);
-    return response.data;
+  Future<ApplianceModel> update(int id, Map<String, dynamic> data) async {
+    return ApiClient.safeCall(() async {
+      final response = await _dio.put('/aparelhos/$id', data: data);
+      return ApplianceModel.fromJson(response.data as Map<String, dynamic>);
+    });
   }
 
   Future<void> delete(int id) async {
-    await _dio.delete('/aparelhos/$id');
+    await ApiClient.safeCall(() async {
+      await _dio.delete('/aparelhos/$id');
+    });
   }
 }
