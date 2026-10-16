@@ -171,7 +171,7 @@ Com tudo em execução, os seguintes serviços estarão disponíveis:
 
 | Serviço | Descrição | Endereço / Porta | Credenciais Padrão |
 | :--- | :--- | :--- | :--- |
-| **Frontend Web** | Aplicação Flutter Web | [http://localhost:8080](http://localhost:8080) | Email: admin@example.com<br>Senha: password |
+| **Frontend Web** | Aplicação Flutter Web | [http://localhost:8080](http://localhost:8080) | Email: `admin@example.com`<br>Senha: `password` |
 | **Backend API** | API REST Laravel | [http://localhost:9000](http://localhost:9000) | — |
 | **Swagger API (Laravel)** | Documentação Swagger da API | [http://localhost:9000/api/documentation](http://localhost:9000/api/documentation) | Bearer Token (Sanctum) |
 | **phpMyAdmin** | Painel Web do MySQL | [http://localhost:8081](http://localhost:8081) | Servidor: `mysql`<br>Usuário: `Pablo_K`<br>Senha: `P4bl01234.` |
