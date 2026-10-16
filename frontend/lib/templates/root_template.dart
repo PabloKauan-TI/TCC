@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import '../services/api.dart';
+import '../controllers/auth_controller.dart';
 import '../widgets/navigation.dart';
 
 class RootTemplate extends StatelessWidget {
@@ -8,18 +7,14 @@ class RootTemplate extends StatelessWidget {
 
   const RootTemplate({super.key, required this.child});
 
-  Future<bool> _checkAuth() async {
-    final token = await ApiClient().storage.read(key: 'auth_token');
-    return token != null && token.isNotEmpty;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: _checkAuth(),
-      builder: (context, snapshot) {
-        // Enquanto verifica o token no armazenamento
-        if (snapshot.connectionState == ConnectionState.waiting) {
+    final authController = AuthController.instance;
+
+    return ListenableBuilder(
+      listenable: authController,
+      builder: (context, _) {
+        if (authController.isCheckingAuth) {
           return const Scaffold(
             body: Center(
               child: CircularProgressIndicator(),
@@ -27,12 +22,11 @@ class RootTemplate extends StatelessWidget {
           );
         }
 
-        final isAuthenticated = snapshot.data ?? false;
-
-        // Se NÃO estiver autenticado, bloqueia e redireciona imediatamente para o login
-        if (!isAuthenticated) {
+        if (!authController.isAuthenticated) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+            if (context.mounted) {
+              Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+            }
           });
           return const Scaffold(
             body: Center(
@@ -41,7 +35,6 @@ class RootTemplate extends StatelessWidget {
           );
         }
 
-        // Se estiver autenticado, exibe a página protegida
         return ResponsiveNavBarPage(child: child);
       },
     );
