@@ -42,6 +42,7 @@ class EnergyCalculator {
       return SectorConsumption(
         setor: nome,
         porcentagem: double.parse(pct.toStringAsFixed(1)),
+        consumoKwh: double.parse(r.consumoTotalSetor.toStringAsFixed(1)),
       );
     }).toList();
   }
@@ -63,7 +64,7 @@ class EnergyCalculator {
     final totalDeviceConsumption = consumptionByDevice.values.fold(0.0, (a, b) => a + b);
     if (totalDeviceConsumption <= 0) {
       return const [
-        DeviceConsumption(aparelho: 'Sem leituras', porcentagem: 100.0),
+        DeviceConsumption(aparelho: 'Sem leituras', porcentagem: 100.0, consumoKwh: 0.0),
       ];
     }
 
@@ -72,6 +73,7 @@ class EnergyCalculator {
 
     final List<DeviceConsumption> result = [];
     double othersConsumption = 0.0;
+    double othersKwh = 0.0;
 
     for (int i = 0; i < sortedEntries.length; i++) {
       final entry = sortedEntries[i];
@@ -81,9 +83,11 @@ class EnergyCalculator {
         result.add(DeviceConsumption(
           aparelho: entry.key,
           porcentagem: double.parse(pct.toStringAsFixed(1)),
+          consumoKwh: double.parse(entry.value.toStringAsFixed(1)),
         ));
       } else {
         othersConsumption += pct;
+        othersKwh += entry.value;
       }
     }
 
@@ -91,6 +95,7 @@ class EnergyCalculator {
       result.add(DeviceConsumption(
         aparelho: 'Outros',
         porcentagem: double.parse(othersConsumption.toStringAsFixed(1)),
+        consumoKwh: double.parse(othersKwh.toStringAsFixed(1)),
       ));
     }
 
@@ -119,9 +124,9 @@ class EnergyCalculator {
     if (monthlyKwh.isEmpty) {
       final currentMonth = DateTime.now().month;
       return [
-        MonthlyExpense(mes: _mesesPt[(currentMonth - 2 + 12) % 12], valor: 95.0),
-        MonthlyExpense(mes: _mesesPt[(currentMonth - 1 + 12) % 12], valor: 110.0),
-        MonthlyExpense(mes: _mesesPt[(currentMonth + 11) % 12], valor: 125.0),
+        MonthlyExpense(mes: _mesesPt[(currentMonth - 2 + 12) % 12], valor: 95.0, consumoKwh: 112.0),
+        MonthlyExpense(mes: _mesesPt[(currentMonth - 1 + 12) % 12], valor: 110.0, consumoKwh: 129.5),
+        MonthlyExpense(mes: _mesesPt[(currentMonth + 11) % 12], valor: 125.0, consumoKwh: 147.0),
       ];
     }
 
@@ -132,7 +137,11 @@ class EnergyCalculator {
       final nomeMes = _mesesPt[(m - 1) % 12];
       final kwh = monthlyKwh[m] ?? 0.0;
       final valor = double.parse((kwh * effectiveTaxa).toStringAsFixed(2));
-      return MonthlyExpense(mes: nomeMes, valor: valor);
+      return MonthlyExpense(
+        mes: nomeMes,
+        valor: valor,
+        consumoKwh: double.parse(kwh.toStringAsFixed(1)),
+      );
     }).toList();
   }
 

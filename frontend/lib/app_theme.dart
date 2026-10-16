@@ -5,6 +5,23 @@ class AppTheme {
   static const Color secondaryColor = Color(0xFF26A69A);
   static const Color accentGreen = Color(0xFF00BF6D);
 
+  // Paleta harmonizada para gráficos baseada no esquema de cores da aplicação
+  static const Color chartLime = primaryColor;
+  static const Color chartTeal = secondaryColor;
+  static const Color chartEmerald = accentGreen;
+  static const Color chartAmber = Color(0xFFFFA726);
+  static const Color chartBlue = Color(0xFF42A5F5);
+  static const Color chartSlate = Color(0xFF78909C);
+
+  static const List<Color> chartPalette = [
+    chartLime,
+    chartTeal,
+    chartEmerald,
+    chartAmber,
+    chartBlue,
+    chartSlate,
+  ];
+
   static final ValueNotifier<ThemeMode> themeModeNotifier =
       ValueNotifier<ThemeMode>(ThemeMode.system);
 

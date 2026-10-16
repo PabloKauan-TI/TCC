@@ -49,12 +49,14 @@ class EnergyDashboardCharts extends StatelessWidget {
           ),
         ];
 
+        const cardHeight = 380.0;
+
         if (isMobile) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (int i = 0; i < charts.length; i++) ...[
-                charts[i],
+                SizedBox(height: cardHeight, child: charts[i]),
                 if (i != charts.length - 1) const SizedBox(height: 16),
               ],
             ],
@@ -68,7 +70,7 @@ class EnergyDashboardCharts extends StatelessWidget {
             crossAxisCount: 2,
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
-            mainAxisExtent: 325,
+            mainAxisExtent: cardHeight,
           ),
           itemCount: charts.length,
           itemBuilder: (context, index) => charts[index],
