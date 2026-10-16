@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
-import 'package:frontend/pages/appliances_screen.dart';
-import 'templates/root_template.dart';
-import 'pages/sign_in_screen.dart';
+import 'controllers/auth_controller.dart';
+import 'pages/appliances_screen.dart';
 import 'pages/home_screen.dart';
-import 'pages/terminals_screen.dart';
 import 'pages/sectors_screen.dart';
+import 'pages/sign_in_screen.dart';
+import 'pages/terminals_screen.dart';
+import 'templates/root_template.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Inicializa verificação de sessão
+  await AuthController.instance.checkAuth();
   runApp(const MyApp());
 }
 
@@ -20,18 +24,20 @@ class MyApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: AppTheme.themeModeNotifier,
       builder: (context, currentMode, _) {
+        final auth = AuthController.instance;
+
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'Meu App',
+          title: 'Pulse Energy',
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: currentMode,
-          initialRoute: '/login',
+          initialRoute: auth.isAuthenticated ? '/dashboard' : '/login',
           routes: {
-            // Login sem RootTemplate
-            '/login': (context) => SignInScreen(),
+            // Login público
+            '/login': (context) => const SignInScreen(),
 
-            // Páginas com RootTemplate
+            // Páginas protegidas com Shell Template
             '/dashboard': (context) => const RootTemplate(child: HomeScreen()),
             '/setores': (context) => const RootTemplate(child: SectorsScreen()),
             '/terminais': (context) => const RootTemplate(child: TerminalsScreen()),
