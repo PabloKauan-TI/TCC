@@ -54,7 +54,11 @@ class TerminalService
     public function updateTerminal(array $data, int $id)
     {
         $terminal = Terminal::find($id);
-        $terminal = $terminal->update($data);
+        if (!$terminal) {
+            return null;
+        }
+
+        $terminal->update($data);
 
         $this->rabbitMQService->publish(
             'terminal.{' . $terminal->mac . '}',
@@ -72,6 +76,8 @@ class TerminalService
     public function deleteTerminal(int $id): void
     {
         $terminal = Terminal::find($id);
-        $terminal->delete();
+        if ($terminal) {
+            $terminal->delete();
+        }
     }
 }
