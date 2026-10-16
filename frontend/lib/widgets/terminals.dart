@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../controllers/terminal_controller.dart';
+import '../core/utils/ui_utils.dart';
+import '../models/terminal_model.dart';
 
 class TerminalsWidget extends StatefulWidget {
   const TerminalsWidget({super.key});
@@ -8,34 +11,16 @@ class TerminalsWidget extends StatefulWidget {
 }
 
 class _TerminalsWidgetState extends State<TerminalsWidget> {
+  final TerminalController _controller = TerminalController.instance;
   final TextEditingController _searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> _terminals = [
-    {
-      'id': 1,
-      'name': 'Terminal 01',
-      'mac': 'A4:CF:12:34:56:78',
-      'wifi': 'EngenLab',
-    },
-    {
-      'id': 2,
-      'name': 'Terminal 02',
-      'mac': 'B8:27:EB:45:67:89',
-      'wifi': 'UFC_WIFI',
-    },
-    {
-      'id': 3,
-      'name': 'Terminal 03',
-      'mac': 'CC:50:E3:12:34:56',
-      'wifi': 'MinhaRede',
-    },
-    {
-      'id': 4,
-      'name': 'Terminal 04',
-      'mac': 'DC:A6:32:78:90:12',
-      'wifi': 'EngenLab_5G',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    if (_controller.terminals.isEmpty) {
+      _controller.loadTerminals();
+    }
+  }
 
   @override
   void dispose() {
@@ -43,40 +28,116 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
     super.dispose();
   }
 
-  void _editTerminal(Map<String, dynamic> terminal) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Editar ${terminal['name']}')));
-  }
+  void _editTerminal(TerminalModel terminal) {
+    final nameCtrl = TextEditingController(text: terminal.name);
+    final macCtrl = TextEditingController(text: terminal.mac);
+    final wifiCtrl = TextEditingController(text: terminal.ssid);
 
-  void _deleteTerminal(Map<String, dynamic> terminal) {
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Excluir terminal'),
-          content: Text('Tem certeza que deseja excluir ${terminal['name']}?'),
+          title: const Text('Editar terminal'),
+          content: SizedBox(
+            width: 450,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nome',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: macCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'MAC',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: wifiCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Wi-Fi (SSID)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              onPressed: () {
-                setState(() {
-                  _terminals.removeWhere(
-                    (item) => item['id'] == terminal['id'],
-                  );
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                final mac = macCtrl.text.trim();
+                final wifi = wifiCtrl.text.trim();
+
+                if (name.isEmpty || mac.isEmpty || wifi.isEmpty) {
+                  return;
+                }
+
+                Navigator.pop(dialogContext);
+
+                final success = await _controller.updateTerminal(terminal.id, {
+                  'name': name,
+                  'mac': mac,
+                  'ssid': wifi,
                 });
 
-                Navigator.pop(context);
+                if (!mounted) return;
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Terminal excluído com sucesso.'),
-                  ),
-                );
+                if (success) {
+                  UiUtils.showSuccess(context, 'Terminal atualizado com sucesso!');
+                } else {
+                  UiUtils.showError(
+                    context,
+                    _controller.errorMessage ?? 'Erro ao atualizar terminal.',
+                  );
+                }
+              },
+              child: const Text('Salvar'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _deleteTerminal(TerminalModel terminal) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Excluir terminal'),
+          content: Text('Tem certeza que deseja excluir "${terminal.name}"?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+
+                final success = await _controller.deleteTerminal(terminal.id);
+                if (!mounted) return;
+
+                if (success) {
+                  UiUtils.showSuccess(context, 'Terminal excluído com sucesso.');
+                } else {
+                  UiUtils.showError(
+                    context,
+                    _controller.errorMessage ?? 'Erro ao excluir terminal.',
+                  );
+                }
               },
               child: const Text('Excluir'),
             ),
@@ -91,219 +152,235 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final search = _searchController.text.toLowerCase().trim();
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        if (_controller.isLoading && _controller.terminals.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32.0),
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
 
-    final filteredTerminals = _terminals.where((terminal) {
-      final name = terminal['name'].toString().toLowerCase();
-      final mac = terminal['mac'].toString().toLowerCase();
-      final wifi = terminal['wifi'].toString().toLowerCase();
-
-      return name.contains(search) ||
-          mac.contains(search) ||
-          wifi.contains(search);
-    }).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (_) {
-                setState(() {});
-              },
-              decoration: InputDecoration(
-                hintText: 'Buscar terminal...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: 'Limpar busca',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+        if (_controller.errorMessage != null && _controller.terminals.isEmpty) {
+          return Center(
+            child: Column(
+              children: [
+                Text(
+                  _controller.errorMessage!,
+                  style: TextStyle(color: scheme.error),
                 ),
-                fillColor: scheme.onSecondary,
-                filled: true,
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  onPressed: _controller.loadTerminals,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Tentar novamente'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final search = _searchController.text.toLowerCase().trim();
+        final filteredTerminals = _controller.terminals.where((terminal) {
+          final name = terminal.name.toLowerCase();
+          final mac = terminal.mac.toLowerCase();
+          final wifi = terminal.ssid.toLowerCase();
+
+          return name.contains(search) ||
+              mac.contains(search) ||
+              wifi.contains(search);
+        }).toList();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 500),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar terminal...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: 'Limpar busca',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    fillColor: scheme.onSecondary,
+                    filled: true,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              Container(
-                color: scheme.surfaceContainerHigh,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: const Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 16),
-                        child: Text(
-                          'Name',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        'MAC',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Wi-Fi',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 56,
-                      child: Center(
-                        child: Text(
-                          'Ações',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              for (final terminal in filteredTerminals)
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: scheme.outline.withValues(alpha: 0.5),
-                        width: 0.5,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      // NAME
-                      Expanded(
-                        flex: 3,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
+            const SizedBox(height: 20),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  Container(
+                    color: scheme.surfaceContainerHigh,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: const Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 16),
+                            child: Text(
+                              'Nome',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ),
+                        ),
+                        Expanded(
+                          flex: 3,
                           child: Text(
-                            terminal['name'],
-                            style: const TextStyle(fontWeight: FontWeight.w500),
+                            'MAC',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            'Wi-Fi',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 56,
+                          child: Center(
+                            child: Text(
+                              'Ações',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final terminal in filteredTerminals)
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(
+                            color: scheme.outline.withValues(alpha: 0.5),
+                            width: 0.5,
                           ),
                         ),
                       ),
-
-                      // MAC
-                      Expanded(
-                        flex: 3,
-                        child: Text(
-                          terminal['mac'],
-                          style: const TextStyle(fontFamily: 'monospace'),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-
-                      // WI-FI
-                      Expanded(
-                        flex: 2,
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.wifi,
-                              size: 20,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
                               child: Text(
-                                terminal['wifi'],
-                                overflow: TextOverflow.ellipsis,
+                                terminal.name,
+                                style: const TextStyle(fontWeight: FontWeight.w500),
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              terminal.mac,
+                              style: const TextStyle(fontFamily: 'monospace'),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.wifi,
+                                  size: 20,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    terminal.ssid,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(
+                            width: 56,
+                            child: PopupMenuButton<String>(
+                              icon: const Icon(Icons.more_vert),
+                              tooltip: 'Ações',
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  _editTerminal(terminal);
+                                }
+                                if (value == 'delete') {
+                                  _deleteTerminal(terminal);
+                                }
+                              },
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.edit_outlined),
+                                      SizedBox(width: 12),
+                                      Text('Editar'),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.delete_outline),
+                                      SizedBox(width: 12),
+                                      Text('Deletar'),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-
-                      // AÇÕES
-                      SizedBox(
-                        width: 56,
-                        child: PopupMenuButton<String>(
-                          icon: const Icon(Icons.more_vert),
-                          tooltip: 'Ações',
-                          onSelected: (value) {
-                            if (value == 'edit') {
-                              _editTerminal(terminal);
-                            }
-
-                            if (value == 'delete') {
-                              _deleteTerminal(terminal);
-                            }
-                          },
-                          itemBuilder: (context) => const [
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Row(
-                                children: [
-                                  Icon(Icons.edit_outlined),
-                                  SizedBox(width: 12),
-                                  Text('Editar'),
-                                ],
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Row(
-                                children: [
-                                  Icon(Icons.delete_outline),
-                                  SizedBox(width: 12),
-                                  Text('Deletar'),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-              if (filteredTerminals.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Nenhum terminal encontrado.'),
-                ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        Text(
-          '${filteredTerminals.length} terminais encontrados.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+                    ),
+                  if (filteredTerminals.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text('Nenhum terminal encontrado.'),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${filteredTerminals.length} terminais encontrados.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
