@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../services/setor_service.dart';
+import '../controllers/sector_controller.dart';
+import '../core/utils/ui_utils.dart';
 import '../widgets/sectors.dart';
 
 class SectorsScreen extends StatefulWidget {
@@ -10,16 +11,21 @@ class SectorsScreen extends StatefulWidget {
 }
 
 class _SectorsScreenState extends State<SectorsScreen> {
-  final SetorService _setorService = SetorService();
-  final GlobalKey<SectorsWidgetState> _sectorsKey = GlobalKey<SectorsWidgetState>();
+  final SectorController _sectorController = SectorController.instance;
   final TextEditingController _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
 
   void _abrirModalCadastro() {
     _nameController.clear();
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Cadastrar setor'),
           content: TextField(
@@ -33,7 +39,7 @@ class _SectorsScreenState extends State<SectorsScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancelar'),
             ),
             FilledButton(
@@ -41,29 +47,22 @@ class _SectorsScreenState extends State<SectorsScreen> {
                 final nome = _nameController.text.trim();
 
                 if (nome.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Informe o nome do setor.')),
-                  );
+                  UiUtils.showError(context, 'Informe o nome do setor.');
                   return;
                 }
 
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
 
-                try {
-                  await _setorService.create(nome);
-                  _sectorsKey.currentState?.carregarSetores();
+                final success = await _sectorController.createSector(nome);
+                if (!mounted) return;
 
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Setor "$nome" cadastrado com sucesso.')),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Erro ao cadastrar: $e')),
-                    );
-                  }
+                if (success) {
+                  UiUtils.showSuccess(context, 'Setor "$nome" cadastrado com sucesso.');
+                } else {
+                  UiUtils.showError(
+                    context,
+                    _sectorController.errorMessage ?? 'Erro ao cadastrar setor.',
+                  );
                 }
               },
               child: const Text('Cadastrar'),
@@ -77,9 +76,9 @@ class _SectorsScreenState extends State<SectorsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: SectorsWidget(key: _sectorsKey),
+      body: const SingleChildScrollView(
+        padding: EdgeInsets.all(20),
+        child: SectorsWidget(),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _abrirModalCadastro,

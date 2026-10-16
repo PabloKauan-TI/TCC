@@ -1,9 +1,6 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-
-import '../services/api.dart';
-import '../services/user_service.dart';
+import '../controllers/auth_controller.dart';
+import '../core/utils/ui_utils.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -16,9 +13,8 @@ class _SignInScreenState extends State<SignInScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _userService = UserService();
+  final AuthController _authController = AuthController.instance;
 
-  bool _isLoading = false;
   bool _obscurePassword = true;
 
   @override
@@ -27,10 +23,13 @@ class _SignInScreenState extends State<SignInScreen> {
     _checkAlreadyLoggedIn();
   }
 
-  Future<void> _checkAlreadyLoggedIn() async {
-    final token = await ApiClient().storage.read(key: 'auth_token');
-    if (token != null && token.isNotEmpty && mounted) {
-      Navigator.pushReplacementNamed(context, '/dashboard');
+  void _checkAlreadyLoggedIn() {
+    if (_authController.isAuthenticated && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.pushReplacementNamed(context, '/dashboard');
+        }
+      });
     }
   }
 
@@ -41,65 +40,24 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
-  void _showToast(String message, {bool isError = true}) {
-    Fluttertoast.showToast(
-      msg: message,
-      toastLength: Toast.LENGTH_LONG,
-      gravity: ToastGravity.BOTTOM,
-      backgroundColor: isError ? Colors.redAccent : Colors.green,
-      textColor: Colors.white,
-      fontSize: 14.0,
-    );
-  }
-
   Future<void> _handleLogin() async {
-    // 1. Validação dos campos do formulário
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    final success = await _authController.login(
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
 
-    try {
-      // 2. Requisição para a API Laravel POST /api/login
-      final response = await _userService.login(
-        _emailController.text.trim(),
-        _passwordController.text,
+    if (!mounted) return;
+
+    if (success) {
+      UiUtils.showSuccess(context, 'Login realizado com sucesso!');
+      Navigator.pushReplacementNamed(context, '/dashboard');
+    } else {
+      UiUtils.showError(
+        context,
+        _authController.errorMessage ?? 'Falha ao autenticar. Verifique suas credenciais.',
       );
-
-      _showToast(response['message'] ?? 'Login realizado com sucesso!', isError: false);
-
-      // 3. Só navega para a tela principal se o login for aceito
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/dashboard');
-      }
-    } on DioException catch (e) {
-      // 4. Tratamento de erros específicos da API (401 Unauthorized, 422, etc)
-      String errorMessage = 'Erro ao conectar ao servidor';
-
-      if (e.response != null) {
-        final data = e.response?.data;
-        if (data is Map<String, dynamic>) {
-          if (data['message'] != null) {
-            errorMessage = data['message'];
-          } else if (data['error'] != null) {
-            errorMessage = data['error'] == 'Unauthorized' 
-                ? 'E-mail ou senha incorretos' 
-                : data['error'];
-          }
-        } else if (e.response?.statusCode == 401) {
-          errorMessage = 'E-mail ou senha inválidos';
-        }
-      } else if (e.type == DioExceptionType.connectionTimeout ||
-                 e.type == DioExceptionType.receiveTimeout) {
-        errorMessage = 'Tempo de conexão esgotado. Verifique sua rede.';
-      }
-
-      _showToast(errorMessage, isError: true);
-    } catch (e) {
-      _showToast('Ocorreu um erro inesperado. Tente novamente.', isError: true);
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
     }
   }
 
@@ -126,7 +84,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       Icon(Icons.bolt, size: 80, color: primaryColor),
                       const SizedBox(height: 16),
                       Text(
-                        "Sign In",
+                        "Pulse Energy",
                         style: theme.textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.onSurface,
@@ -145,7 +103,6 @@ class _SignInScreenState extends State<SignInScreen> {
                         key: _formKey,
                         child: Column(
                           children: [
-                            // Campo de E-mail
                             TextFormField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
@@ -173,8 +130,6 @@ class _SignInScreenState extends State<SignInScreen> {
                               },
                             ),
                             const SizedBox(height: 16),
-
-                            // Campo de Senha
                             TextFormField(
                               controller: _passwordController,
                               obscureText: _obscurePassword,
@@ -207,37 +162,41 @@ class _SignInScreenState extends State<SignInScreen> {
                               },
                             ),
                             const SizedBox(height: 24),
-
-                            // Botão de Entrar com indicador de progresso
-                            SizedBox(
-                              width: double.infinity,
-                              height: 48,
-                              child: ElevatedButton(
-                                onPressed: _isLoading ? null : _handleLogin,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryColor,
-                                  foregroundColor: theme.colorScheme.onPrimary,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        height: 22,
-                                        width: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : const Text(
-                                        "Entrar",
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                            ListenableBuilder(
+                              listenable: _authController,
+                              builder: (context, _) {
+                                final isLoading = _authController.isLoading;
+                                return SizedBox(
+                                  width: double.infinity,
+                                  height: 48,
+                                  child: ElevatedButton(
+                                    onPressed: isLoading ? null : _handleLogin,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: primaryColor,
+                                      foregroundColor: theme.colorScheme.onPrimary,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
-                              ),
+                                    ),
+                                    child: isLoading
+                                        ? const SizedBox(
+                                            height: 22,
+                                            width: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.5,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            "Entrar",
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                  ),
+                                );
+                              },
                             ),
                             const SizedBox(height: 16),
                             TextButton(

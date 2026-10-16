@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import '../app_theme.dart';
-import '../services/user_service.dart';
+import '../controllers/auth_controller.dart';
 
-class ResponsiveNavBarPage extends StatelessWidget {
+class ResponsiveNavBarPage extends StatefulWidget {
   final Widget child;
 
-  ResponsiveNavBarPage({super.key, required this.child});
+  const ResponsiveNavBarPage({super.key, required this.child});
 
+  @override
+  State<ResponsiveNavBarPage> createState() => _ResponsiveNavBarPageState();
+}
+
+class _ResponsiveNavBarPageState extends State<ResponsiveNavBarPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
@@ -17,7 +22,6 @@ class ResponsiveNavBarPage extends StatelessWidget {
 
     return Scaffold(
       key: _scaffoldKey,
-
       appBar: AppBar(
         titleSpacing: 0,
         leading: isLargeScreen
@@ -28,27 +32,25 @@ class ResponsiveNavBarPage extends StatelessWidget {
                   _scaffoldKey.currentState?.openDrawer();
                 },
               ),
-
         title: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Logo',
+                'Pulse',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.bold,
                   fontSize: 22,
+                  letterSpacing: 0.5,
                 ),
               ),
               if (isLargeScreen) Expanded(child: _navBarItems(context)),
             ],
           ),
         ),
-
         actions: [
-          // Botão para alternar tema Light / Dark
           IconButton(
             tooltip: isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro',
             icon: Icon(
@@ -64,16 +66,16 @@ class ResponsiveNavBarPage extends StatelessWidget {
           ),
         ],
       ),
-
       drawer: isLargeScreen ? null : _drawer(context),
-
-      body: child,
+      body: widget.child,
     );
   }
 
-
   Widget _drawer(BuildContext context) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final primaryColor = theme.colorScheme.primary;
+    final currentRoute = ModalRoute.of(context)?.settings.name;
+    final user = AuthController.instance.currentUser;
 
     return Drawer(
       child: ListView(
@@ -81,14 +83,14 @@ class ResponsiveNavBarPage extends StatelessWidget {
         children: [
           DrawerHeader(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              color: theme.colorScheme.surfaceContainerHighest,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Logo',
+                  'Pulse',
                   style: TextStyle(
                     color: primaryColor,
                     fontSize: 24,
@@ -97,25 +99,39 @@ class ResponsiveNavBarPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Monitoramento de Energia',
+                  user?.name.isNotEmpty == true ? 'Olá, ${user!.name}' : 'Monitoramento de Energia',
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: theme.colorScheme.onSurfaceVariant,
                     fontSize: 13,
                   ),
                 ),
               ],
             ),
           ),
-
           ..._menuItems.map(
-            (item) => ListTile(
-              leading: Icon(item.icon),
-              title: Text(item.title),
-              onTap: () {
-                _scaffoldKey.currentState?.closeDrawer();
-                Navigator.pushReplacementNamed(context, item.route);
-              },
-            ),
+            (item) {
+              final isSelected = currentRoute == item.route;
+              return ListTile(
+                leading: Icon(
+                  item.icon,
+                  color: isSelected ? primaryColor : null,
+                ),
+                title: Text(
+                  item.title,
+                  style: TextStyle(
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    color: isSelected ? primaryColor : null,
+                  ),
+                ),
+                selected: isSelected,
+                onTap: () {
+                  _scaffoldKey.currentState?.closeDrawer();
+                  if (currentRoute != item.route) {
+                    Navigator.pushReplacementNamed(context, item.route);
+                  }
+                },
+              );
+            },
           ),
           const Divider(),
           ListTile(
@@ -123,10 +139,7 @@ class ResponsiveNavBarPage extends StatelessWidget {
             title: const Text('Sair', style: TextStyle(color: Colors.redAccent)),
             onTap: () async {
               _scaffoldKey.currentState?.closeDrawer();
-              final userService = UserService();
-              try {
-                await userService.logout();
-              } catch (_) {}
+              await AuthController.instance.logout();
               if (context.mounted) {
                 Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
               }
@@ -137,22 +150,31 @@ class ResponsiveNavBarPage extends StatelessWidget {
     );
   }
 
-
   Widget _navBarItems(BuildContext context) {
+    final currentRoute = ModalRoute.of(context)?.settings.name;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: _menuItems.map((item) {
+        final isSelected = currentRoute == item.route;
         return InkWell(
           onTap: () {
-            Navigator.pushReplacementNamed(context, item.route);
+            if (currentRoute != item.route) {
+              Navigator.pushReplacementNamed(context, item.route);
+            }
           },
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
             child: Text(
               item.title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                color: isSelected ? primaryColor : null,
+              ),
             ),
           ),
         );
@@ -160,7 +182,6 @@ class ResponsiveNavBarPage extends StatelessWidget {
     );
   }
 }
-
 
 class _MenuItem {
   final String title;
@@ -173,7 +194,6 @@ class _MenuItem {
     required this.icon,
   });
 }
-
 
 const List<_MenuItem> _menuItems = [
   _MenuItem(
@@ -198,19 +218,13 @@ const List<_MenuItem> _menuItems = [
   ),
 ];
 
-
-enum Menu { account, themeToggle, signOut }
+enum Menu { themeToggle, signOut }
 
 class _ProfileIcon extends StatelessWidget {
   const _ProfileIcon();
 
   Future<void> _handleLogout(BuildContext context) async {
-    final userService = UserService();
-    try {
-      await userService.logout();
-    } catch (_) {
-      // Mesmo com erro de rede, o token local é removido pelo UserService
-    }
+    await AuthController.instance.logout();
     if (context.mounted) {
       Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
     }
@@ -225,9 +239,6 @@ class _ProfileIcon extends StatelessWidget {
       offset: const Offset(0, 40),
       onSelected: (Menu item) async {
         switch (item) {
-          case Menu.account:
-            Navigator.pushNamed(context, '/account');
-            break;
           case Menu.themeToggle:
             AppTheme.toggleTheme(context);
             break;
@@ -238,7 +249,6 @@ class _ProfileIcon extends StatelessWidget {
       },
       itemBuilder: (BuildContext context) {
         return [
-          const PopupMenuItem<Menu>(value: Menu.account, child: Text('Minha Conta')),
           PopupMenuItem<Menu>(
             value: Menu.themeToggle,
             child: Text(isDark ? 'Tema Claro' : 'Tema Escuro'),

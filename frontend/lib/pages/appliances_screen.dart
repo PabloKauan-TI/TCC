@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import '../services/aparelho_service.dart';
-import '../services/setor_service.dart';
+import '../controllers/appliance_controller.dart';
+import '../controllers/sector_controller.dart';
+import '../core/utils/ui_utils.dart';
 import '../widgets/appliances.dart';
 
 class AppliancesScreen extends StatefulWidget {
@@ -11,9 +12,8 @@ class AppliancesScreen extends StatefulWidget {
 }
 
 class _AppliancesScreenState extends State<AppliancesScreen> {
-  final AparelhoService _aparelhoService = AparelhoService();
-  final SetorService _setorService = SetorService();
-  final GlobalKey<AppliancesWidgetState> _appliancesKey = GlobalKey<AppliancesWidgetState>();
+  final ApplianceController _applianceController = ApplianceController.instance;
+  final SectorController _sectorController = SectorController.instance;
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _manufacturerController = TextEditingController();
@@ -37,22 +37,22 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
     _powerController.clear();
     _selectedSetorId = null;
 
-    // Busca setores para o dropdown
-    List<dynamic> setores = [];
-    try {
-      setores = await _setorService.getAll();
-      if (setores.isNotEmpty) {
-        _selectedSetorId = setores.first['id'];
-      }
-    } catch (_) {}
+    if (_sectorController.sectors.isEmpty) {
+      await _sectorController.loadSectors();
+    }
+
+    final setores = _sectorController.sectors;
+    if (setores.isNotEmpty) {
+      _selectedSetorId = setores.first.id;
+    }
 
     if (!mounted) return;
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (modalContext, setModalState) {
             return AlertDialog(
               title: const Text('Cadastrar aparelho'),
               content: SizedBox(
@@ -107,16 +107,16 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
                       const SizedBox(height: 16),
                       if (setores.isNotEmpty)
                         DropdownButtonFormField<int>(
-                          value: _selectedSetorId,
+                          initialValue: _selectedSetorId,
                           decoration: const InputDecoration(
                             labelText: 'Setor',
                             prefixIcon: Icon(Icons.apartment),
                             border: OutlineInputBorder(),
                           ),
-                          items: setores.map<DropdownMenuItem<int>>((s) {
+                          items: setores.map((s) {
                             return DropdownMenuItem<int>(
-                              value: s['id'],
-                              child: Text(s['name']?.toString() ?? ''),
+                              value: s.id,
+                              child: Text(s.name),
                             );
                           }).toList(),
                           onChanged: (val) {
@@ -129,7 +129,7 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('Cancelar'),
                 ),
                 FilledButton.icon(
@@ -139,42 +139,37 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
                     final voltage = double.tryParse(_voltageController.text.replaceAll(',', '.'));
                     final power = double.tryParse(_powerController.text.replaceAll(',', '.'));
 
-
                     if (name.isEmpty ||
                         manufacturer.isEmpty ||
                         voltage == null ||
                         power == null ||
                         _selectedSetorId == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Preencha todos os campos e selecione o setor.')),
+                      UiUtils.showError(
+                        context,
+                        'Preencha todos os campos e selecione o setor.',
                       );
                       return;
                     }
 
-                    Navigator.pop(context);
+                    Navigator.pop(dialogContext);
 
-                    try {
-                      await _aparelhoService.create(
-                              name: name,
-                              power: double.parse(power!.toStringAsFixed(2)),
-                              voltage: double.parse(voltage!.toStringAsFixed(2)),
-                              marca: manufacturer,
-                              setorId: _selectedSetorId!,
-                            );
+                    final success = await _applianceController.createAppliance(
+                      name: name,
+                      power: power,
+                      voltage: voltage,
+                      marca: manufacturer,
+                      setorId: _selectedSetorId!,
+                    );
 
-                      _appliancesKey.currentState?.carregarAparelhos();
+                    if (!mounted) return;
 
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Aparelho "$name" cadastrado com sucesso.')),
-                        );
-                      }
-                    } catch (e) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Erro ao cadastrar: $e')),
-                        );
-                      }
+                    if (success) {
+                      UiUtils.showSuccess(context, 'Aparelho "$name" cadastrado com sucesso.');
+                    } else {
+                      UiUtils.showError(
+                        context,
+                        _applianceController.errorMessage ?? 'Erro ao cadastrar aparelho.',
+                      );
                     }
                   },
                   icon: const Icon(Icons.add),
@@ -191,9 +186,9 @@ class _AppliancesScreenState extends State<AppliancesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: AppliancesWidget(key: _appliancesKey),
+      body: const SingleChildScrollView(
+        padding: EdgeInsets.all(20),
+        child: AppliancesWidget(),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _abrirModalCadastro,
