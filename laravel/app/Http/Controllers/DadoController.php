@@ -211,7 +211,7 @@ class DadoController extends Controller
     public function getConsumoDoSetor(Request $request)
     {
         $data = $request->validate([
-            'setor_id' => 'required|integer|exists:terminals,id',
+            'setor_id' => 'required|integer|exists:setors,id',
             'dataInicial' => 'sometimes|date',
             'dataFinal' => 'sometimes|date|after_or_equal:dataInicial',
         ]);
