@@ -11,7 +11,8 @@ services:
       - seccomp:unconfined
     volumes:
       - ./laravel:/var/www
-    command: sh -c "chmod -R 777 storage bootstrap/cache && php artisan serve --host=0.0.0.0 --port=9000"
+      - /var/www/vendor
+    command: php artisan serve --host=0.0.0.0 --port=9000
     networks:
       - Pulse-app-network
 

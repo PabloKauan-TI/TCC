@@ -60,5 +60,4 @@ RUN mkdir -p storage/framework/cache \
 
 EXPOSE 9000
 
-# Executa as migrações e sobe o servidor (usando sh -c para rodar ambos em sequência)
 CMD ["sh", "-c", "php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=9000"]
