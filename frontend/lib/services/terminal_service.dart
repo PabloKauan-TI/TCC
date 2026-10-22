@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../models/terminal_model.dart';
+import '../models/terminal_reading_model.dart';
 import 'api.dart';
 
 class TerminalService {
@@ -54,6 +55,33 @@ class TerminalService {
   Future<void> delete(int id) async {
     await ApiClient.safeCall(() async {
       await _dio.delete('/terminals/$id');
+    });
+  }
+
+  Future<List<TerminalReadingModel>> getReadings(
+    int terminalId, {
+    String? dataInicial,
+    String? dataFinal,
+    int limit = 100,
+  }) async {
+    return ApiClient.safeCall(() async {
+      final query = <String, dynamic>{'limit': limit};
+      if (dataInicial != null) query['dataInicial'] = dataInicial;
+      if (dataFinal != null) query['dataFinal'] = dataFinal;
+
+      final response = await _dio.get(
+        '/terminals/$terminalId/dados',
+        queryParameters: query,
+      );
+
+      final dynamic data = response.data;
+      final dynamic rawList = data is Map ? (data['dados'] ?? data['data']) : data;
+      if (rawList is List) {
+        return rawList
+            .map((item) => TerminalReadingModel.fromJson(item as Map<String, dynamic>))
+            .toList();
+      }
+      return [];
     });
   }
 }

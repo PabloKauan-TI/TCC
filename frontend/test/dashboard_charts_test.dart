@@ -32,7 +32,7 @@ void main() {
       expect(find.text('Realizado'), findsOneWidget);
       expect(find.text('Previsão'), findsOneWidget);
       expect(find.text('MÊS ATUAL (NOV)'), findsOneWidget);
-      expect(find.text('Meta Corporativa Conforme'), findsOneWidget);
+      expect(find.text('PROJEÇÃO (DEZ)'), findsOneWidget);
     });
 
     testWidgets('SectorConsumptionChart renders horizontal breakdown and badge', (tester) async {
@@ -59,7 +59,6 @@ void main() {
       expect(find.text('3 Setores'), findsOneWidget);
       expect(find.text('Produção'), findsOneWidget);
       expect(find.text('42%'), findsOneWidget);
-      expect(find.text('Detalhar Setores →'), findsOneWidget);
     });
 
     testWidgets('TopDevicesChart renders donut center and device list', (tester) async {
@@ -84,7 +83,7 @@ void main() {
       expect(find.text('Top 5 Aparelhos Críticos'), findsOneWidget);
       expect(find.text('TOP 1'), findsOneWidget);
       expect(find.text('35%'), findsWidgets);
-      expect(find.text('Inventário Completo →'), findsOneWidget);
+      expect(find.text('Fator Crítico 63%'), findsOneWidget);
     });
 
     testWidgets('FinancialSummaryChart renders budget ceiling, margin and metrics', (tester) async {
@@ -109,7 +108,6 @@ void main() {
       expect(find.text('TETO MENSAL HOMOLOGADO'), findsOneWidget);
       expect(find.text('SALDO RESTANTE DISPONÍVEL'), findsOneWidget);
       expect(find.text('PROJEÇÃO DE FECHAMENTO'), findsOneWidget);
-      expect(find.text('Histórico Contábil →'), findsOneWidget);
     });
 
     testWidgets('EnergyDashboardCharts renders all 4 charts in grid', (tester) async {

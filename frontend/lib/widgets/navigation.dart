@@ -24,6 +24,7 @@ class _ResponsiveNavBarPageState extends State<ResponsiveNavBarPage> {
       key: _scaffoldKey,
       appBar: AppBar(
         titleSpacing: 0,
+        automaticallyImplyLeading: false,
         leading: isLargeScreen
             ? null
             : IconButton(

@@ -3,6 +3,7 @@ import 'package:frontend/models/appliance_model.dart';
 import 'package:frontend/models/energy_models.dart';
 import 'package:frontend/models/sector_model.dart';
 import 'package:frontend/models/terminal_model.dart';
+import 'package:frontend/models/terminal_reading_model.dart';
 import 'package:frontend/models/user_model.dart';
 
 void main() {
@@ -67,6 +68,32 @@ void main() {
       expect(terminal.password, 'secretPassword');
       expect(terminal.aparelhoId, 10);
       expect(terminal.setorId, 1);
+    });
+
+    test('TerminalReadingModel parsing and serialization', () {
+      final json = {
+        'id': 1,
+        'terminal_id': 5,
+        'aparelho_id': 10,
+        'data': '2026-10-22T08:30:00Z',
+        'power': '450.500',
+        'voltage': '220.300',
+        'current': '2.045',
+        'energy': '15.600',
+        'frequency': '60.010',
+        'pf': '0.950',
+      };
+      final reading = TerminalReadingModel.fromJson(json);
+
+      expect(reading.id, 1);
+      expect(reading.terminalId, 5);
+      expect(reading.aparelhoId, 10);
+      expect(reading.power, 450.5);
+      expect(reading.voltage, 220.3);
+      expect(reading.current, 2.045);
+      expect(reading.energy, 15.6);
+      expect(reading.frequency, 60.01);
+      expect(reading.pf, 0.95);
     });
 
     test('UserModel parsing and numeric taxa conversion', () {

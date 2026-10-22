@@ -260,7 +260,7 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
                           ),
                         ),
                         SizedBox(
-                          width: 56,
+                          width: 96,
                           child: Center(
                             child: Text(
                               'Ações',
@@ -324,38 +324,72 @@ class _TerminalsWidgetState extends State<TerminalsWidget> {
                             ),
                           ),
                           SizedBox(
-                            width: 56,
-                            child: PopupMenuButton<String>(
-                              icon: const Icon(Icons.more_vert),
-                              tooltip: 'Ações',
-                              onSelected: (value) {
-                                if (value == 'edit') {
-                                  _editTerminal(terminal);
-                                }
-                                if (value == 'delete') {
-                                  _deleteTerminal(terminal);
-                                }
-                              },
-                              itemBuilder: (context) => const [
-                                PopupMenuItem(
-                                  value: 'edit',
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.edit_outlined),
-                                      SizedBox(width: 12),
-                                      Text('Editar'),
-                                    ],
-                                  ),
+                            width: 96,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.analytics_outlined, size: 20),
+                                  tooltip: 'Ver Dashboard',
+                                  color: scheme.primary,
+                                  onPressed: () {
+                                    Navigator.pushNamed(
+                                      context,
+                                      '/terminais/dashboard',
+                                      arguments: terminal,
+                                    );
+                                  },
                                 ),
-                                PopupMenuItem(
-                                  value: 'delete',
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.delete_outline),
-                                      SizedBox(width: 12),
-                                      Text('Deletar'),
-                                    ],
-                                  ),
+                                PopupMenuButton<String>(
+                                  icon: const Icon(Icons.more_vert, size: 20),
+                                  tooltip: 'Mais opções',
+                                  onSelected: (value) {
+                                    if (value == 'dashboard') {
+                                      Navigator.pushNamed(
+                                        context,
+                                        '/terminais/dashboard',
+                                        arguments: terminal,
+                                      );
+                                    }
+                                    if (value == 'edit') {
+                                      _editTerminal(terminal);
+                                    }
+                                    if (value == 'delete') {
+                                      _deleteTerminal(terminal);
+                                    }
+                                  },
+                                  itemBuilder: (context) => const [
+                                    PopupMenuItem(
+                                      value: 'dashboard',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.analytics_outlined),
+                                          SizedBox(width: 12),
+                                          Text('Ver Dashboard'),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'edit',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.edit_outlined),
+                                          SizedBox(width: 12),
+                                          Text('Editar'),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'delete',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.delete_outline),
+                                          SizedBox(width: 12),
+                                          Text('Deletar'),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

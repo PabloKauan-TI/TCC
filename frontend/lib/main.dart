@@ -7,6 +7,7 @@ import 'pages/home_screen.dart';
 import 'pages/profile_screen.dart';
 import 'pages/sectors_screen.dart';
 import 'pages/sign_in_screen.dart';
+import 'pages/terminal_dashboard_screen.dart';
 import 'pages/terminals_screen.dart';
 import 'templates/root_template.dart';
 
@@ -42,6 +43,7 @@ class MyApp extends StatelessWidget {
             '/dashboard': (context) => const RootTemplate(child: HomeScreen()),
             '/setores': (context) => const RootTemplate(child: SectorsScreen()),
             '/terminais': (context) => const RootTemplate(child: TerminalsScreen()),
+            '/terminais/dashboard': (context) => const RootTemplate(child: TerminalDashboardScreen()),
             '/aparelhos': (context) => const RootTemplate(child: AppliancesScreen()),
             '/perfil': (context) => const RootTemplate(child: ProfileScreen()),
           },
