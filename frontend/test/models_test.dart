@@ -82,6 +82,12 @@ void main() {
       expect(user.name, 'Pablo Kauan');
       expect(user.email, 'pablo@example.com');
       expect(user.taxa, 0.85);
+      expect(user.initials, 'PK');
+      expect(user.formattedTaxa, 'R\$ 0.85/kWh');
+
+      final copied = user.copyWith(taxa: 1.25);
+      expect(copied.taxa, 1.25);
+      expect(copied.name, 'Pablo Kauan');
     });
 
     test('EnergyModels parsing', () {

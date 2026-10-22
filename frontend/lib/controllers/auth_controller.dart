@@ -74,6 +74,50 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  void setCurrentUser(UserModel user) {
+    _currentUser = user;
+    notifyListeners();
+  }
+
+  Future<void> refreshProfile() async {
+    try {
+      _currentUser = await _userService.getUserProfile();
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<bool> updateProfile({
+    String? name,
+    String? email,
+    String? password,
+    double? taxa,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final updatedUser = await _userService.updateUser(
+        name: name,
+        email: email,
+        password: password,
+        taxa: taxa,
+      );
+      _currentUser = updatedUser;
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     _isLoading = true;
     notifyListeners();

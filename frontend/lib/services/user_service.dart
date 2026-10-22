@@ -47,7 +47,14 @@ class UserService {
         'password': password,
         'taxa': taxa,
       });
-      return UserModel.fromJson(response.data as Map<String, dynamic>);
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        if (data['user'] is Map<String, dynamic>) {
+          return UserModel.fromJson(data['user'] as Map<String, dynamic>);
+        }
+        return UserModel.fromJson(data);
+      }
+      throw Exception('Formato de resposta inválido retornado pela API');
     });
   }
 
@@ -56,9 +63,18 @@ class UserService {
       final response = await _dio.get('/users');
       final data = response.data;
       if (data is List && data.isNotEmpty) {
-        return UserModel.fromJson(data.first as Map<String, dynamic>);
+        final first = data.first;
+        if (first is Map<String, dynamic>) {
+          if (first['user'] is Map<String, dynamic>) {
+            return UserModel.fromJson(first['user'] as Map<String, dynamic>);
+          }
+          return UserModel.fromJson(first);
+        }
       }
       if (data is Map<String, dynamic>) {
+        if (data['user'] is Map<String, dynamic>) {
+          return UserModel.fromJson(data['user'] as Map<String, dynamic>);
+        }
         return UserModel.fromJson(data);
       }
       throw Exception('Formato de usuário inválido retornado pela API');
@@ -75,11 +91,20 @@ class UserService {
       final Map<String, dynamic> data = {};
       if (name != null) data['name'] = name;
       if (email != null) data['email'] = email;
-      if (password != null) data['password'] = password;
+      if (password != null && password.trim().isNotEmpty) {
+        data['password'] = password;
+      }
       if (taxa != null) data['taxa'] = taxa;
 
       final response = await _dio.put('/users', data: data);
-      return UserModel.fromJson(response.data as Map<String, dynamic>);
+      final resData = response.data;
+      if (resData is Map<String, dynamic>) {
+        if (resData['user'] is Map<String, dynamic>) {
+          return UserModel.fromJson(resData['user'] as Map<String, dynamic>);
+        }
+        return UserModel.fromJson(resData);
+      }
+      throw Exception('Formato de resposta inválido retornado pela API');
     });
   }
 

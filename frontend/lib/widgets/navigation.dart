@@ -81,31 +81,59 @@ class _ResponsiveNavBarPageState extends State<ResponsiveNavBarPage> {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          DrawerHeader(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Pulse',
-                  style: TextStyle(
-                    color: primaryColor,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
+          InkWell(
+            onTap: () {
+              _scaffoldKey.currentState?.closeDrawer();
+              if (currentRoute != '/perfil') {
+                Navigator.pushReplacementNamed(context, '/perfil');
+              }
+            },
+            child: DrawerHeader(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Pulse',
+                        style: TextStyle(
+                          color: primaryColor,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Icon(
+                        Icons.account_circle_outlined,
+                        color: primaryColor,
+                        size: 28,
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  user?.name.isNotEmpty == true ? 'Olá, ${user!.name}' : 'Monitoramento de Energia',
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 13,
+                  const SizedBox(height: 6),
+                  Text(
+                    user?.name.isNotEmpty == true ? 'Olá, ${user!.name}' : 'Monitoramento de Energia',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    'Gerenciar perfil →',
+                    style: TextStyle(
+                      color: primaryColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           ..._menuItems.map(
@@ -215,10 +243,10 @@ const List<_MenuItem> _menuItems = [
     title: 'Aparelhos',
     route: '/aparelhos',
     icon: Icons.devices_other_outlined,
-  ),
+  )
 ];
 
-enum Menu { themeToggle, signOut }
+enum Menu { profile, themeToggle, signOut }
 
 class _ProfileIcon extends StatelessWidget {
   const _ProfileIcon();
@@ -239,6 +267,12 @@ class _ProfileIcon extends StatelessWidget {
       offset: const Offset(0, 40),
       onSelected: (Menu item) async {
         switch (item) {
+          case Menu.profile:
+            final currentRoute = ModalRoute.of(context)?.settings.name;
+            if (currentRoute != '/perfil') {
+              Navigator.pushReplacementNamed(context, '/perfil');
+            }
+            break;
           case Menu.themeToggle:
             AppTheme.toggleTheme(context);
             break;
@@ -249,10 +283,30 @@ class _ProfileIcon extends StatelessWidget {
       },
       itemBuilder: (BuildContext context) {
         return [
+          const PopupMenuItem<Menu>(
+            value: Menu.profile,
+            child: Row(
+              children: [
+                Icon(Icons.person_outline, size: 18),
+                SizedBox(width: 8),
+                Text('Meu Perfil'),
+              ],
+            ),
+          ),
           PopupMenuItem<Menu>(
             value: Menu.themeToggle,
-            child: Text(isDark ? 'Tema Claro' : 'Tema Escuro'),
+            child: Row(
+              children: [
+                Icon(
+                  isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                  size: 18,
+                ),
+                SizedBox(width: 8),
+                Text(isDark ? 'Tema Claro' : 'Tema Escuro'),
+              ],
+            ),
           ),
+          const PopupMenuDivider(),
           const PopupMenuItem<Menu>(
             value: Menu.signOut,
             child: Row(
