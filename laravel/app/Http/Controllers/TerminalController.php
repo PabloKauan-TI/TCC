@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\Dado;
 use App\Services\TerminalService;
 use OpenApi\Attributes as OA;
 
@@ -302,5 +303,74 @@ class TerminalController extends Controller
     {
         $this->terminalService->deleteTerminal($id);
         return response()->json(['message' => 'Terminal deleted successfully.'], 200);
+    }
+
+    #[OA\Get(
+        path: "/api/terminals/{id}/dados",
+        summary: "Get terminal metric readings",
+        description: "Retrieve historical metric readings for a specific terminal",
+        security: [["sanctum" => []]],
+        tags: ["Terminal"],
+        parameters: [
+            new OA\Parameter(
+                name: "id",
+                in: "path",
+                description: "The ID of the terminal",
+                required: true,
+                schema: new OA\Schema(type: "integer")
+            ),
+            new OA\Parameter(
+                name: "dataInicial",
+                in: "query",
+                required: false,
+                schema: new OA\Schema(type: "string")
+            ),
+            new OA\Parameter(
+                name: "dataFinal",
+                in: "query",
+                required: false,
+                schema: new OA\Schema(type: "string")
+            ),
+            new OA\Parameter(
+                name: "limit",
+                in: "query",
+                required: false,
+                schema: new OA\Schema(type: "integer")
+            )
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "Successful response"
+            ),
+            new OA\Response(
+                response: 404,
+                description: "Terminal not found"
+            )
+        ]
+    )]
+    public function getDados(Request $request, int $id)
+    {
+        $terminal = $this->terminalService->getTerminalById($id);
+        if (!$terminal) {
+            return response()->json(['message' => 'Terminal not found.'], 404);
+        }
+
+        $query = Dado::where('terminal_id', $id);
+
+        if ($request->filled('dataInicial')) {
+            $query->where('data', '>=', $request->query('dataInicial'));
+        }
+        if ($request->filled('dataFinal')) {
+            $query->where('data', '<=', $request->query('dataFinal'));
+        }
+
+        $limit = min((int) $request->query('limit', 100), 500);
+        $dados = $query->orderBy('data', 'desc')->limit($limit)->get();
+
+        return response()->json([
+            'terminal' => $terminal,
+            'dados' => $dados,
+        ], 200);
     }
 }

@@ -30,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/terminals/{id}', [TerminalController::class, 'update']);
     Route::delete('/terminals/{id}', [TerminalController::class, 'destroy']);
     Route::get('/terminals/{id}', [TerminalController::class, 'show']);
+    Route::get('/terminals/{id}/dados', [TerminalController::class, 'getDados']);
 
     Route::get('/dado/consumo-setor', [DadoController::class, 'getConsumoDoSetor']);
     Route::get('/dado/dataset', [DadoController::class, 'baixarDataset']);
