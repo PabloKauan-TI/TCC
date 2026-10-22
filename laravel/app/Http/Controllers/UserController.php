@@ -108,7 +108,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|AlphaNum',
-            'taxa' => 'required|decimal:2'
+            'taxa' => 'required|decimal:0,2'
         ]);
 
         $user = $this->userService->createUser($request->only('name', 'email', 'password', 'taxa'));
@@ -179,7 +179,7 @@ class UserController extends Controller
             'name' => 'sometimes|string|max:255',
             'email' => 'sometimes|string|email|max:255|unique:users,email,' . $user->id,
             'password' => 'sometimes|string|min:8|AlphaNum',
-            'taxa' => 'sometimes|decimal:2'
+            'taxa' => 'sometimes|decimal:0,2'
         ]);
 
         $user = $this->userService->editUser($user, $request->only('name', 'email', 'password', 'taxa'));
