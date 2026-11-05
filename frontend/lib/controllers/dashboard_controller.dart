@@ -84,11 +84,20 @@ class DashboardController extends ChangeNotifier {
       final dataInicial = '${now.year}-${now.month.toString().padLeft(2, '0')}-01';
       final dataFinal = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
-      // 2. Busca telemetria real de todos os setores
+      // 2. Busca telemetria real de todos os setores para o mês atual
       final sectorIds = setores.map((s) => s.id).toList();
       final consumptionResponses = await _dadoService.getConsumoTodosSetores(
         setorIds: sectorIds,
         dataInicial: dataInicial,
+        dataFinal: dataFinal,
+      );
+
+      // Busca histórico semestral para compor a curva de gastos mensais
+      final seisMesesAtras = DateTime(now.year, now.month - 5, 1);
+      final dataInicialHistorico = '${seisMesesAtras.year}-${seisMesesAtras.month.toString().padLeft(2, '0')}-01';
+      final historicoResponses = await _dadoService.getConsumoTodosSetores(
+        setorIds: sectorIds,
+        dataInicial: dataInicialHistorico,
         dataFinal: dataFinal,
       );
 
@@ -114,7 +123,7 @@ class DashboardController extends ChangeNotifier {
       );
 
       _gastosMensais = EnergyCalculator.calculateMonthlyExpenses(
-        consumptionResponses,
+        historicoResponses.isNotEmpty ? historicoResponses : consumptionResponses,
         taxa,
       );
 

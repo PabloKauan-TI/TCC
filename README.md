@@ -10,7 +10,7 @@ Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC). O sistema monit
 - **Frontend**: [Flutter Web / Mobile](https://flutter.dev/)
 - **Serviço de Predição**: [FastAPI](https://fastapi.tiangolo.com/) (Python 3.11 com SQLAlchemy, Pandas e PyMySQL)
 - **Message Broker / IoT**: [RabbitMQ](https://www.rabbitmq.com/) com plugins AMQP e MQTT habilitados
-- **Banco de Dados**: [MySQL 8.0](https://www.mysql.com/)
+- **Banco de Dados**: Cluster Distribuído de Alta Disponibilidade [MySQL 8.0 InnoDB Cluster](https://dev.mysql.com/doc/refman/8.0/en/mysql-innodb-cluster-userguide.html) (3 nós com Group Replication via consenso Paxos) + [MySQL Router](https://dev.mysql.com/doc/mysql-router/8.0/en/) para segregação de Leitura/Escrita (Read/Write Splitting) e Failover Automático
 - **Gerenciador de Banco**: [phpMyAdmin](https://www.phpmyadmin.net/)
 - **Orquestração**: [Docker Compose](https://docs.docker.com/compose/)
 
@@ -67,10 +67,14 @@ APP_ENV=local
 APP_DEBUG=true
 APP_URL=http://localhost:9000
 
-# Conexão com o banco MySQL gerenciado pelo Docker
+# Conexão com o cluster MySQL gerenciado pelo MySQL Router
 DB_CONNECTION=mysql
-DB_HOST=mysql
-DB_PORT=3306
+DB_HOST=mysql-router
+DB_PORT=6446
+DB_WRITE_HOST=mysql-router
+DB_WRITE_PORT=6446
+DB_READ_HOST=mysql-router
+DB_READ_PORT=6447
 DB_DATABASE=app
 DB_USERNAME=Pablo_K
 DB_PASSWORD=P4bl01234.
@@ -94,7 +98,7 @@ cp predictor/app/.env.example predictor/app/.env
 O arquivo `predictor/app/.env` deve conter a URL de conexão com o banco MySQL via SQLAlchemy:
 
 ```dotenv
-DATABASE_URL=mysql+pymysql://Pablo_K:P4bl01234.@mysql:3306/app
+DATABASE_URL=mysql+pymysql://Pablo_K:P4bl01234.@mysql-router:6447/app
 MODEL_DIR=models
 ```
 
@@ -174,11 +178,12 @@ Com tudo em execução, os seguintes serviços estarão disponíveis:
 | **Frontend Web** | Aplicação Flutter Web | [http://localhost:8080](http://localhost:8080) | Email: `admin@example.com`<br>Senha: `password` |
 | **Backend API** | API REST Laravel | [http://localhost:9000](http://localhost:9000) | — |
 | **Swagger API (Laravel)** | Documentação Swagger da API | [http://localhost:9000/api/documentation](http://localhost:9000/api/documentation) | Bearer Token (Sanctum) |
-| **phpMyAdmin** | Painel Web do MySQL | [http://localhost:8081](http://localhost:8081) | Servidor: `mysql`<br>Usuário: `Pablo_K`<br>Senha: `P4bl01234.` |
+| **phpMyAdmin** | Painel Web do MySQL | [http://localhost:8081](http://localhost:8081) | Servidor: `mysql-router`<br>Porta: `6446`<br>Usuário: `Pablo_K`<br>Senha: `P4bl01234.` |
 | **RabbitMQ UI** | Painel de Gestão RabbitMQ | [http://localhost:15672](http://localhost:15672) | Usuário: `admin`<br>Senha: `P4bl01234` |
 | **RabbitMQ MQTT** | Broker MQTT para IoT | `localhost:1883` | Usuário: `admin`<br>Senha: `P4bl01234` |
 | **Predictor API** | Serviço de Machine Learning / Docs | [http://localhost:8002/docs](http://localhost:8002/docs) | Swagger interativo |
-| **MySQL** | Banco de dados relacional | `localhost:3306` | Banco: `app`<br>Usuário: `Pablo_K`<br>Senha: `P4bl01234.` |
+| **MySQL Cluster (Router R/W)** | Entrada de Escrita do Cluster | `localhost:6446` (ou `3306`) | Banco: `app`<br>Usuário: `Pablo_K`<br>Senha: `P4bl01234.` |
+| **MySQL Cluster (Router R/O)** | Entrada de Leitura Balanceada | `localhost:6447` | Banco: `app`<br>Usuário: `Pablo_K`<br>Senha: `P4bl01234.` |
 | **Worker MQTT** | Consumidor de filas Laravel | Contêiner em segundo plano (`laravel-worker`) | — |
 
 ---

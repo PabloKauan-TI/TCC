@@ -86,7 +86,8 @@ class DadoService
         }
 
         if ($dataFinal) {
-            $query->where("{$dadoTable}.data", '<=', $dataFinal);
+            $dataFinalQuery = strlen($dataFinal) === 10 ? $dataFinal . ' 23:59:59' : $dataFinal;
+            $query->where("{$dadoTable}.data", '<=', $dataFinalQuery);
         }
 
         $registros = $query->get();
@@ -183,7 +184,8 @@ class DadoService
         }
 
         if ($dataFinal) {
-            $query->where("{$dadoTable}.data", '<=', $dataFinal);
+            $dataFinalQuery = strlen($dataFinal) === 10 ? $dataFinal . ' 23:59:59' : $dataFinal;
+            $query->where("{$dadoTable}.data", '<=', $dataFinalQuery);
         }
 
         $filename = 'dados-gerais-' . now()->format('Y-m-d-H-i-s') . '.csv';

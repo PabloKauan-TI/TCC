@@ -362,7 +362,9 @@ class TerminalController extends Controller
             $query->where('data', '>=', $request->query('dataInicial'));
         }
         if ($request->filled('dataFinal')) {
-            $query->where('data', '<=', $request->query('dataFinal'));
+            $dataFinal = $request->query('dataFinal');
+            $dataFinalQuery = strlen($dataFinal) === 10 ? $dataFinal . ' 23:59:59' : $dataFinal;
+            $query->where('data', '<=', $dataFinalQuery);
         }
 
         $limit = min((int) $request->query('limit', 100), 500);

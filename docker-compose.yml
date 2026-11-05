@@ -13,33 +13,130 @@ services:
       - ./laravel:/var/www
       - /var/www/vendor
     command: php artisan serve --host=0.0.0.0 --port=9000
+    depends_on:
+      mysql-router:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     networks:
       - Pulse-app-network
 
-  # Banco de dados
-  mysql:
+  # ==========================================
+  # MySQL InnoDB Cluster (3 Nós + Router)
+  # ==========================================
+  mysql1:
     image: mysql:8.0
-    container_name: mysql
+    container_name: mysql1
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: app
       MYSQL_USER: Pablo_K
       MYSQL_PASSWORD: P4bl01234.
-    ports:
-      - "3306:3306"
     volumes:
-      - mysql-data:/var/lib/mysql
+      - mysql1-data:/var/lib/mysql
+      - ./mysql-cluster/node1.cnf:/etc/mysql/conf.d/cluster.cnf
+      - ./mysql-cluster/init-user.sql:/docker-entrypoint-initdb.d/init-user.sql
     security_opt:
       - seccomp:unconfined
     networks:
       - Pulse-app-network
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "Pablo_K", "-pP4bl01234."]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
       interval: 5s
       timeout: 5s
       retries: 20
 
+  mysql2:
+    image: mysql:8.0
+    container_name: mysql2
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: app
+      MYSQL_USER: Pablo_K
+      MYSQL_PASSWORD: P4bl01234.
+    volumes:
+      - mysql2-data:/var/lib/mysql
+      - ./mysql-cluster/node2.cnf:/etc/mysql/conf.d/cluster.cnf
+    security_opt:
+      - seccomp:unconfined
+    networks:
+      - Pulse-app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mysql3:
+    image: mysql:8.0
+    container_name: mysql3
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: app
+      MYSQL_USER: Pablo_K
+      MYSQL_PASSWORD: P4bl01234.
+    volumes:
+      - mysql3-data:/var/lib/mysql
+      - ./mysql-cluster/node3.cnf:/etc/mysql/conf.d/cluster.cnf
+    security_opt:
+      - seccomp:unconfined
+    networks:
+      - Pulse-app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mysql-init-cluster:
+    image: mysql:8.0
+    container_name: mysql-init-cluster
+    restart: "no"
+    volumes:
+      - ./mysql-cluster/init-cluster.sh:/init-cluster.sh
+    entrypoint: ["/bin/bash", "/init-cluster.sh"]
+    depends_on:
+      mysql1:
+        condition: service_healthy
+      mysql2:
+        condition: service_healthy
+      mysql3:
+        condition: service_healthy
+    networks:
+      - Pulse-app-network
+
+  mysql-router:
+    image: mysql/mysql-router:8.0
+    container_name: mysql-router
+    restart: always
+    environment:
+      MYSQL_HOST: mysql1
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+      MYSQL_INNODB_CLUSTER_MEMBERS: 3
+      MYSQL_CREATE_ROUTER_USER: 0
+    ports:
+      - "6446:6446"     # Read-Write (Encaminhado para o Primary do Cluster)
+      - "6447:6447"     # Read-Only (Balanceado entre as Réplicas)
+      - "3306:6446"     # Fallback / compatibilidade para ferramentas externas
+    depends_on:
+      mysql-init-cluster:
+        condition: service_completed_successfully
+    networks:
+      - Pulse-app-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin --port 6446 --protocol TCP -u root -proot ping || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ==========================================
+  # Mensageria IoT & Workers
+  # ==========================================
   rabbitmq:
     build:
       context: ./RabbitMQ
@@ -47,7 +144,7 @@ services:
     ports:
       - "5672:5672"     # AMQP
       - "15672:15672"   # Management UI
-      - "1883:1883"
+      - "1883:1883"     # MQTT
     volumes:
       - ./RabbitMQ/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
       - ./RabbitMQ/definitions.json:/etc/rabbitmq/definitions.json
@@ -63,7 +160,6 @@ services:
       timeout: 5s
       retries: 20
 
-  
   worker:
     build:
       context: ./laravel
@@ -76,7 +172,7 @@ services:
         condition: service_started
       rabbitmq:
         condition: service_healthy
-      mysql:
+      mysql-router:
         condition: service_healthy
     restart: unless-stopped
     security_opt:
@@ -84,14 +180,21 @@ services:
     networks:
       - Pulse-app-network
 
+  # ==========================================
+  # Predição ML & Frontend
+  # ==========================================
   predictor:
     build:
       context: ./predictor
     container_name: predictor
     ports:
       - "8002:8000"
+    environment:
+      # Conecta na porta 6447 (Read-Only) do cluster para não disputar I/O com as escritas
+      - DATABASE_URL=mysql+pymysql://Pablo_K:P4bl01234.@mysql-router:6447/app
+      - MODEL_DIR=models
     depends_on:
-      mysql:
+      mysql-router:
         condition: service_healthy
     restart: unless-stopped
     security_opt:
@@ -104,14 +207,15 @@ services:
     container_name: phpmyadmin
     restart: always
     environment:
-      PMA_HOST: mysql
-      PMA_PORT: 3306
+      PMA_HOST: mysql-router
+      PMA_PORT: 6446
       PMA_USER: Pablo_K
       PMA_PASSWORD: P4bl01234.
     ports:
       - "8081:80"
     depends_on:
-      - mysql
+      mysql-router:
+        condition: service_healthy
     security_opt:
       - seccomp:unconfined
     networks:
@@ -128,22 +232,10 @@ services:
     networks:
       - Pulse-app-network
 
-#  nginx:
-#    image: nginx:alpine
-#    container_name: laravel-nginx
-#    ports:
-#      - "8100:80"
-#    volumes:
-#      - ./laravel:/var/www
-#      - ./nginx/laravel.conf:/etc/nginx/conf.d/default.conf:ro
-#    depends_on:
-#      - backend
-#    networks:
-#      - Pulse-app-network
- #   restart: unless-stopped
-
 networks:
   Pulse-app-network:
 
 volumes:
-  mysql-data:
+  mysql1-data:
+  mysql2-data:
+  mysql3-data:

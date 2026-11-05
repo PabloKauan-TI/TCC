@@ -1,0 +1,15 @@
+[mysqld]
+server_id = 2
+gtid_mode = ON
+enforce_gtid_consistency = ON
+binlog_checksum = NONE
+log_bin = mysql-bin-2
+binlog_format = ROW
+report_host = mysql2
+default_authentication_plugin = mysql_native_password
+binlog_transaction_dependency_tracking = WRITESET
+
+# Memory tuning for local development & demonstration (prevents RAM exhaustion)
+innodb_buffer_pool_size = 128M
+innodb_log_buffer_size = 16M
+max_connections = 100

@@ -16,6 +16,38 @@ class ConsumeMqttQueue extends Command
     protected $signature = 'mqtt:consume';
     protected $description = 'Consume MQTT messages from RabbitMQ';
 
+    /**
+     * Cache em memória para evitar consultas desnecessárias de terminais e mitigar gargalo de I/O
+     * @var array<string, Terminal>
+     */
+    protected array $terminalCache = [];
+
+    protected function getTerminal(?int $terminalId, ?string $mac): ?Terminal
+    {
+        $cacheKey = $terminalId ? "id_{$terminalId}" : ($mac ? "mac_{$mac}" : null);
+        if ($cacheKey && isset($this->terminalCache[$cacheKey])) {
+            return $this->terminalCache[$cacheKey];
+        }
+
+        $terminal = null;
+        if ($terminalId) {
+            $terminal = Terminal::find($terminalId);
+        } elseif ($mac) {
+            $terminal = Terminal::where('mac', $mac)->first();
+        }
+
+        if ($terminal) {
+            if ($terminal->id) {
+                $this->terminalCache["id_{$terminal->id}"] = $terminal;
+            }
+            if ($terminal->mac) {
+                $this->terminalCache["mac_{$terminal->mac}"] = $terminal;
+            }
+        }
+
+        return $terminal;
+    }
+
     
     public function handle(RabbitMQService $rabbitMQService, DadoService $dadoService): int
     {
@@ -50,12 +82,8 @@ class ConsumeMqttQueue extends Command
                 return;
             }
 
-            $terminalIdPayload = $payload['terminal_id'] ?? null;
-            $terminal = $terminalIdPayload ? Terminal::find($terminalIdPayload) : null;
-
-            if (!$terminal && $mac) {
-                $terminal = Terminal::where('mac', $mac)->first();
-            }
+            $terminalIdPayload = isset($payload['terminal_id']) ? (int) $payload['terminal_id'] : null;
+            $terminal = $this->getTerminal($terminalIdPayload, $mac);
 
             Log::channel('stderr')->debug('MQTT resultado da busca do terminal', [
                 'terminal_id_payload' => $terminalIdPayload,

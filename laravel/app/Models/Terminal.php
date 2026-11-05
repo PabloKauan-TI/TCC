@@ -23,6 +23,21 @@ use OpenApi\Attributes as OA;
 #[Fillable(['name', 'mac', 'ssid', 'password', 'aparelho_id', 'setor_id', 'user_id'])]
 class Terminal extends Model
 {
+    public function aparelho()
+    {
+        return $this->belongsTo(Aparelho::class, 'aparelho_id');
+    }
+
+    public function setor()
+    {
+        return $this->belongsTo(Setor::class, 'setor_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
     protected function casts(): array
     {
         return [

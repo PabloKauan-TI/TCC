@@ -21,6 +21,21 @@ use OpenApi\Attributes as OA;
 #[Fillable(['name', 'power', 'voltage', 'marca', 'setor_id', 'user_id'])]
 class Aparelho extends Model
 {
+    public function setor()
+    {
+        return $this->belongsTo(Setor::class, 'setor_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function terminals()
+    {
+        return $this->hasMany(Terminal::class, 'aparelho_id');
+    }
+
     protected function casts(): array
     {
         return [
