@@ -1,0 +1,120 @@
+# ==============================================================================
+# 03-autoscaling.yaml - HPA (CPU) e KEDA (Fila RabbitMQ)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. HPA para o Backend Laravel (Escala de 1 a 5 réplicas com base em 75% de CPU)
+# ------------------------------------------------------------------------------
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend-hpa
+  namespace: pulse
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 75
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+    scaleDown:
+      # Janela de estabilização de 5 min para evitar flutuações bruscas (thrashing)
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 50
+          periodSeconds: 60
+
+---
+# ------------------------------------------------------------------------------
+# 2. HPA para o Predictor ML Python (Escala de 1 a 5 réplicas com base em 75% CPU)
+# ------------------------------------------------------------------------------
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: predictor-hpa
+  namespace: pulse
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: predictor
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 75
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 50
+          periodSeconds: 60
+
+---
+# ------------------------------------------------------------------------------
+# 3. KEDA TriggerAuthentication (Autenticação do KEDA com o RabbitMQ)
+# ------------------------------------------------------------------------------
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: keda-rabbitmq-auth
+  namespace: pulse
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: pulse-secrets
+      key: RABBITMQ_HOST
+
+---
+# ------------------------------------------------------------------------------
+# 4. KEDA ScaledObject para o Laravel Worker (1 a 10 réplicas por volume de fila)
+# ------------------------------------------------------------------------------
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: laravel-worker-scaler
+  namespace: pulse
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: laravel-worker
+  minReplicaCount: 1      # Mantém pelo menos 1 consumidor ativo para IoT
+  maxReplicaCount: 10     # Escala até 10 pods sob tempestades de dados IoT
+  pollingInterval: 10     # Consulta o RabbitMQ a cada 10 segundos
+  cooldownPeriod: 60      # Aguarda 60s sem carga antes de desescalar
+  triggers:
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        queueName: dados
+        mode: QueueLength
+        value: "20"        # Adiciona 1 réplica a cada 20 mensagens pendentes na fila
+      authenticationRef:
+        name: keda-rabbitmq-auth

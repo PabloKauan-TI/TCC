@@ -1,0 +1,158 @@
+# ==============================================================================
+# 00-config.yaml - Namespace, Secrets e ConfigMaps Globais
+# ==============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pulse
+  labels:
+    app.kubernetes.io/part-of: pulse-platform
+---
+# Segredos da Aplicação (MySQL, RabbitMQ e Laravel APP_KEY)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pulse-secrets
+  namespace: pulse
+type: Opaque
+data:
+  # MySQL Credentials
+  MYSQL_ROOT_PASSWORD: cm9vdA==                        # root
+  MYSQL_DATABASE: YXBw                                 # app
+  MYSQL_USER: UGFibG9fSw==                             # Pablo_K
+  MYSQL_PASSWORD: UDRibDAxMjM0Lg==                     # P4bl01234.
+  
+  # RabbitMQ Credentials
+  RABBITMQ_DEFAULT_USER: YWRtaW4=                      # admin
+  RABBITMQ_DEFAULT_PASS: UDRibDAxMjM0                  # P4bl01234
+  RABBITMQ_ERLANG_COOKIE: cHVsc2VfZXJsYW5nX3NlY3JldF9jb29raWVfMTIzNDU=
+  
+  # Laravel App Key
+  APP_KEY: YmFzZTY0OnpWY1ZQNVVrYVdvRGxOSHFockNVQ3A2b2orb2dOY2RhK1BhbWlDTkg1cVE9
+  
+  # Connection Strings completas para KEDA e Predictor
+  RABBITMQ_HOST: YW1xcDovL2FkbWluOlA0YmwwMTIzNEByYWJiaXRtcS5wdWxzZS5zdmMuY2x1c3Rlci5sb2NhbDo1NjcyLw==
+  DATABASE_URL: bXlzcWwrcHlteXNxbDovL1BhYmxvX0s6UDRibDAxMjM0LkBteXNxbC5wdWxzZS5zdmMuY2x1c3Rlci5sb2NhbDozMzA2L2FwcA==
+---
+# Configurações Globais da Aplicação (Stateless / Não-sensíveis)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pulse-config
+  namespace: pulse
+data:
+  # Laravel Backend & Worker
+  APP_NAME: "PulseEnergy"
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  APP_URL: "https://api.meudominio.com"
+  APP_LOCALE: "pt_BR"
+  CORS_ALLOWED_ORIGINS: "http://app.localhost,http://localhost,http://localhost:8080,http://127.0.0.1,http://api.localhost,http://localhost:9000"
+  SANCTUM_STATEFUL_DOMAINS: "none.invalid"
+  
+  # Banco de Dados
+  DB_CONNECTION: "mysql"
+  DB_HOST: "mysql"
+  DB_PORT: "3306"
+  DB_DATABASE: "app"
+  DB_USERNAME: "Pablo_K"
+  
+  # Drivers Laravel
+  SESSION_DRIVER: "database"
+  CACHE_STORE: "database"
+  QUEUE_CONNECTION: "database"
+  
+  # RabbitMQ Broker
+  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: "admin"
+  RABBITMQ_VHOST: "/"
+  RABBITMQ_QUEUE: "dados"
+  RABBITMQ_MQTT_TOPIC: "energy.#"
+  
+  # Predictor Python
+  MODEL_DIR: "models"
+  
+  # phpMyAdmin
+  PMA_HOST: "mysql"
+  PMA_PORT: "3306"
+  PMA_USER: "Pablo_K"
+---
+# Configurações do RabbitMQ (Plugins, Topologias e MQTT)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rabbitmq-config
+  namespace: pulse
+data:
+  enabled_plugins: |
+    [rabbitmq_management, rabbitmq_mqtt].
+
+  rabbitmq.conf: |
+    ## RabbitMQ Core
+    loopback_users.guest = false
+    
+    ## MQTT Plugin (Porta IoT 1883)
+    mqtt.listeners.tcp.default = 1883
+    mqtt.allow_anonymous = false
+    mqtt.vhost = /
+    mqtt.exchange = mqtt.topic
+    
+    ## Management API
+    management.tcp.port = 15672
+    
+    ## Carregamento declarativo de definições (filas e bindings)
+    load_definitions = /etc/rabbitmq/definitions.json
+
+  definitions.json: |
+    {
+      "users": [
+        {
+          "name": "admin",
+          "password": "P4bl01234",
+          "tags": "administrator"
+        }
+      ],
+      "vhosts": [
+        { "name": "/" }
+      ],
+      "permissions": [
+        {
+          "user": "admin",
+          "vhost": "/",
+          "configure": ".*",
+          "write": ".*",
+          "read": ".*"
+        }
+      ],
+      "exchanges": [
+        {
+          "name": "mqtt.topic",
+          "vhost": "/",
+          "type": "topic",
+          "durable": true,
+          "auto_delete": false,
+          "internal": false,
+          "arguments": {}
+        }
+      ],
+      "queues": [
+        {
+          "name": "dados",
+          "vhost": "/",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        }
+      ],
+      "bindings": [
+        {
+          "source": "mqtt.topic",
+          "vhost": "/",
+          "destination": "dados",
+          "destination_type": "queue",
+          "routing_key": "energy.#",
+          "arguments": {}
+        }
+      ]
+    }

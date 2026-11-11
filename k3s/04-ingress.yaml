@@ -1,0 +1,115 @@
+# ==============================================================================
+# 04-ingress.yaml - Ingress Traefik (Nativo K3s) e Cert-Manager (Let's Encrypt SSL)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. ClusterIssuer para Let's Encrypt (Produção)
+# ------------------------------------------------------------------------------
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    # Servidor ACME de Produção da Let's Encrypt
+    server: https://acme-v02.api.letsencrypt.org/directory
+    # IMPORTANTE: Altere para o e-mail do seu time DevOps para avisos de renovação
+    email: devops@meudominio.com
+    privateKeySecretRef:
+      name: letsencrypt-prod-account-key
+    solvers:
+      - http01:
+          ingress:
+            class: traefik
+
+---
+# ------------------------------------------------------------------------------
+# 2. Middleware Traefik para Redirecionamento HTTP -> HTTPS Automático
+# ------------------------------------------------------------------------------
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: pulse
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+
+---
+# ------------------------------------------------------------------------------
+# 3. Ingress Unificado com Traefik e Emissão de SSL
+# ------------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pulse-ingress
+  namespace: pulse
+  annotations:
+    # Habilita o Traefik como Ingress Controller
+    kubernetes.io/ingress.class: traefik
+    
+    # Vincula ao ClusterIssuer para emissão automática do Certificado SSL
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    
+    # Pontos de entrada no Traefik (HTTP e HTTPS)
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    
+    # Aplica o redirecionamento automático de HTTP para HTTPS
+    traefik.ingress.kubernetes.io/router.middlewares: pulse-redirect-https@kubernetescrd
+    
+    # Ajustes de buffer e timeout para APIs
+    traefik.ingress.kubernetes.io/buffering.maxRequestBodyBytes: "20971520" # 20MB para uploads
+spec:
+  tls:
+    - hosts:
+        - api.meudominio.com
+      secretName: api-tls-cert
+    - hosts:
+        - app.meudominio.com
+      secretName: app-tls-cert
+    - hosts:
+        - pma.meudominio.com
+      secretName: pma-tls-cert
+  rules:
+    # --------------------------------------------------------------------------
+    # Rota 1: Backend Laravel API (api.meudominio.com)
+    # --------------------------------------------------------------------------
+    - host: api.meudominio.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 9000
+
+    # --------------------------------------------------------------------------
+    # Rota 2: Frontend SPA Nginx (app.meudominio.com)
+    # --------------------------------------------------------------------------
+    - host: app.meudominio.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+
+    # --------------------------------------------------------------------------
+    # Rota 3: phpMyAdmin Database Admin (pma.meudominio.com)
+    # --------------------------------------------------------------------------
+    - host: pma.meudominio.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: phpmyadmin
+                port:
+                  number: 80

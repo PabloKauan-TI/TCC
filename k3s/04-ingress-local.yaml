@@ -1,0 +1,78 @@
+# ==============================================================================
+# 04-ingress-local.yaml - Ingress HTTP para Desenvolvimento / Testes Locais
+# Sem SSL / Sem Cert-Manager (Acesso direto via *.localhost na porta 80)
+# ==============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pulse-ingress-local
+  namespace: pulse
+  annotations:
+    kubernetes.io/ingress.class: traefik
+spec:
+  rules:
+    # --------------------------------------------------------------------------
+    # API Laravel: http://api.localhost
+    # --------------------------------------------------------------------------
+    - host: api.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 9000
+
+    # --------------------------------------------------------------------------
+    # Frontend SPA: http://app.localhost ou http://localhost
+    # --------------------------------------------------------------------------
+    - host: app.localhost
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 9000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+    - host: localhost
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 9000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+
+    # --------------------------------------------------------------------------
+    # phpMyAdmin: http://pma.localhost
+    # --------------------------------------------------------------------------
+    - host: pma.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: phpmyadmin
+                port:
+                  number: 80
