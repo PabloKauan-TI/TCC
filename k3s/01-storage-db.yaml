@@ -36,7 +36,6 @@ spec:
             - "--max-connections=100"
             - "--character-set-server=utf8mb4"
             - "--collation-server=utf8mb4_unicode_ci"
-            - "--default-authentication-plugin=mysql_native_password"
           env:
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
@@ -184,6 +183,8 @@ spec:
               name: mqtt
             - containerPort: 15672
               name: management
+            - containerPort: 15692
+              name: metrics
           resources:
             requests:
               cpu: 100m
@@ -251,6 +252,9 @@ spec:
     - port: 15672
       targetPort: 15672
       name: management
+    - port: 15692
+      targetPort: 15692
+      name: metrics
   selector:
     app: rabbitmq
 ---

@@ -20,3 +20,5 @@ starlette
 typing-inspection
 typing_extensions
 uvicorn
+prometheus-fastapi-instrumentator
+

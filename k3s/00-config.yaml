@@ -86,7 +86,7 @@ metadata:
   namespace: pulse
 data:
   enabled_plugins: |
-    [rabbitmq_management, rabbitmq_mqtt].
+    [rabbitmq_management, rabbitmq_mqtt, rabbitmq_prometheus].
 
   rabbitmq.conf: |
     ## RabbitMQ Core

@@ -1,0 +1,620 @@
+# ==============================================================================
+# 05-monitoring.yaml - Stack de Observabilidade K3s: Prometheus, Grafana e Exporters
+# Otimizado para Nó Único (K3s), baixo consumo de memória e auto-provisionamento
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. ConfigMap: Configuração do Prometheus Server
+# ------------------------------------------------------------------------------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: pulse
+  labels:
+    app.kubernetes.io/part-of: pulse-platform
+    app: prometheus
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 10s
+      scrape_timeout: 5s
+      evaluation_interval: 10s
+
+    scrape_configs:
+      # Coleta do RabbitMQ (Plugin nativo rabbitmq_prometheus na porta 15692)
+      - job_name: 'rabbitmq'
+        static_configs:
+          - targets: ['rabbitmq.pulse.svc.cluster.local:15692']
+        metrics_path: '/metrics'
+
+      # Coleta da API Laravel (spatie/laravel-prometheus na porta 9000)
+      - job_name: 'laravel-backend'
+        static_configs:
+          - targets: ['backend.pulse.svc.cluster.local:9000']
+        metrics_path: '/prometheus'
+
+      # Coleta do Predictor ML FastAPI (prometheus-fastapi-instrumentator na porta 8000)
+      - job_name: 'predictor-fastapi'
+        static_configs:
+          - targets: ['predictor.pulse.svc.cluster.local:8000']
+        metrics_path: '/metrics'
+
+      # Coleta do MySQL 8.0 via mysqld-exporter na porta 9104
+      - job_name: 'mysql'
+        static_configs:
+          - targets: ['mysql-exporter.pulse.svc.cluster.local:9104']
+        metrics_path: '/metrics'
+
+      # Coleta do próprio Prometheus
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+
+---
+# ------------------------------------------------------------------------------
+# 2. MySQL Exporter (prom/mysqld-exporter:v0.15.1)
+# Conecta no MySQL interno (porta 3306) e expõe métricas na porta 9104
+# ------------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-exporter
+  namespace: pulse
+  labels:
+    app: mysql-exporter
+    tier: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-exporter
+  template:
+    metadata:
+      labels:
+        app: mysql-exporter
+        tier: monitoring
+    spec:
+      initContainers:
+        - name: wait-for-mysql
+          image: busybox:1.36
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Aguardando MySQL (3306) para o mysqld-exporter..."
+              until nc -z -w 2 mysql 3306; do
+                sleep 2
+              done
+              echo "MySQL online!"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+      containers:
+        - name: mysqld-exporter
+          image: prom/mysqld-exporter:v0.15.1
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--mysqld.username=root"
+            - "--mysqld.address=mysql.pulse.svc.cluster.local:3306"
+          env:
+            - name: MYSQLD_EXPORTER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pulse-secrets
+                  key: MYSQL_ROOT_PASSWORD
+          ports:
+            - containerPort: 9104
+              name: metrics
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 9104
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 9104
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-exporter
+  namespace: pulse
+  labels:
+    app: mysql-exporter
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9104
+      targetPort: 9104
+      name: metrics
+  selector:
+    app: mysql-exporter
+
+---
+# ------------------------------------------------------------------------------
+# 3. Prometheus Server (prom/prometheus)
+# ------------------------------------------------------------------------------
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prometheus-data
+  namespace: pulse
+spec:
+  accessModes: [ "ReadWriteOnce" ]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: pulse
+  labels:
+    app: prometheus
+    tier: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+        tier: monitoring
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.54.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--config.file=/etc/prometheus/prometheus.yml"
+            - "--storage.tsdb.path=/prometheus"
+            - "--storage.tsdb.retention.time=7d"
+            - "--web.enable-lifecycle"
+          ports:
+            - containerPort: 9090
+              name: http
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: prometheus-config-vol
+              mountPath: /etc/prometheus
+            - name: prometheus-storage
+              mountPath: /prometheus
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: 9090
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: 9090
+            initialDelaySeconds: 30
+            periodSeconds: 15
+      volumes:
+        - name: prometheus-config-vol
+          configMap:
+            name: prometheus-config
+        - name: prometheus-storage
+          persistentVolumeClaim:
+            claimName: prometheus-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: pulse
+  labels:
+    app: prometheus
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9090
+      targetPort: 9090
+      name: http
+  selector:
+    app: prometheus
+
+---
+# ------------------------------------------------------------------------------
+# 4. Grafana Provisioning: Data Sources & Dashboards
+# ------------------------------------------------------------------------------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: pulse
+  labels:
+    app: grafana
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus.pulse.svc.cluster.local:9090
+        isDefault: true
+        jsonData:
+          timeInterval: 10s
+          httpMethod: POST
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-provider
+  namespace: pulse
+  labels:
+    app: grafana
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: 'PulseEnergy Dashboards'
+        orgId: 1
+        folder: 'PulseEnergy'
+        type: file
+        disableDeletion: false
+        updateIntervalSeconds: 30
+        allowUiUpdates: true
+        options:
+          path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-pulse
+  namespace: pulse
+  labels:
+    app: grafana
+data:
+  pulse-energy-overview.json: |
+    {
+      "annotations": { "list": [] },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 1,
+      "id": null,
+      "links": [],
+      "liveNow": false,
+      "panels": [
+        {
+          "collapsed": false,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+          "id": 100,
+          "title": "📡 Visão Geral IoT & Mensageria RabbitMQ",
+          "type": "row"
+        },
+        {
+          "id": 1,
+          "title": "Mensagens na Fila IoT (Queue Depth)",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+          "targets": [
+            {
+              "expr": "rabbitmq_queue_messages{queue=~\"dados|mqtt.*\"} or vector(0)",
+              "legendFormat": "Fila: {{queue}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 10 },
+                  { "color": "red", "value": 50 }
+                ]
+              },
+              "unit": "short"
+            }
+          }
+        },
+        {
+          "id": 2,
+          "title": "Conexões MQTT Ativas (Dispositivos Sensores)",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+          "targets": [
+            {
+              "expr": "rabbitmq_connections{protocol=\"mqtt\"} or vector(0)",
+              "legendFormat": "Sensores Online",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "blue", "value": null }
+                ]
+              },
+              "unit": "short"
+            }
+          }
+        },
+        {
+          "id": 3,
+          "title": "Total de Medições no MySQL (pulse_total_leituras)",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+          "targets": [
+            {
+              "expr": "pulse_total_leituras or vector(0)",
+              "legendFormat": "Leituras Salvas",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "unit": "locale"
+            }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Terminais / Aparelhos Cadastrados",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+          "targets": [
+            {
+              "expr": "pulse_total_terminais or vector(0)",
+              "legendFormat": "Terminais",
+              "refId": "A"
+            },
+            {
+              "expr": "pulse_total_aparelhos or vector(0)",
+              "legendFormat": "Aparelhos",
+              "refId": "B"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "unit": "short"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "Throughput de Mensagens RabbitMQ: Publicadas vs Entregues aos Workers",
+          "type": "timeseries",
+          "gridPos": { "h": 7, "w": 24, "x": 0, "y": 5 },
+          "targets": [
+            {
+              "expr": "rate(rabbitmq_queue_messages_published_total[1m])",
+              "legendFormat": "Publicadas/s (IoT)",
+              "refId": "A"
+            },
+            {
+              "expr": "rate(rabbitmq_queue_messages_delivered_total[1m])",
+              "legendFormat": "Consumidas/s (Workers)",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "collapsed": false,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 12 },
+          "id": 101,
+          "title": "⚡ Microsserviços & IA (Laravel API & FastAPI Predictor)",
+          "type": "row"
+        },
+        {
+          "id": 6,
+          "title": "Taxa de Requisições HTTP (RED - Rate)",
+          "type": "timeseries",
+          "gridPos": { "h": 7, "w": 12, "x": 0, "y": 13 },
+          "targets": [
+            {
+              "expr": "sum(rate(http_requests_total[1m])) by (status, handler)",
+              "legendFormat": "{{handler}} [{{status}}]",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "title": "Latência P95 / P99 de Inferência ML (FastAPI Predictor)",
+          "type": "timeseries",
+          "gridPos": { "h": 7, "w": 12, "x": 12, "y": 13 },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))",
+              "legendFormat": "Latência P95 (s)",
+              "refId": "A"
+            },
+            {
+              "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))",
+              "legendFormat": "Latência P99 (s)",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "collapsed": false,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 20 },
+          "id": 102,
+          "title": "🗄️ Banco de Dados MySQL 8.0 & Recursos do Cluster",
+          "type": "row"
+        },
+        {
+          "id": 8,
+          "title": "MySQL - Queries Por Segundo (QPS) e Conexões Ativas",
+          "type": "timeseries",
+          "gridPos": { "h": 7, "w": 12, "x": 0, "y": 21 },
+          "targets": [
+            {
+              "expr": "rate(mysql_global_status_queries[1m])",
+              "legendFormat": "QPS (Queries/s)",
+              "refId": "A"
+            },
+            {
+              "expr": "mysql_global_status_threads_connected",
+              "legendFormat": "Conexões Concorrentes",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "title": "Consumo de CPU por Pod (Backend, Worker, RabbitMQ, MySQL, Predictor)",
+          "type": "timeseries",
+          "gridPos": { "h": 7, "w": 12, "x": 12, "y": 21 },
+          "targets": [
+            {
+              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"pulse\", container!=\"\"}[1m])) by (container)",
+              "legendFormat": "CPU {{container}}",
+              "refId": "A"
+            }
+          ]
+        }
+      ],
+      "refresh": "10s",
+      "schemaVersion": 39,
+      "tags": ["pulse", "iot", "tcc", "observability"],
+      "time": { "from": "now-30m", "to": "now" },
+      "title": "PulseEnergy — Monitoramento Integrado & Métricas IoT"
+    }
+
+---
+# ------------------------------------------------------------------------------
+# 5. Grafana Deployment & Service
+# ------------------------------------------------------------------------------
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana-data
+  namespace: pulse
+spec:
+  accessModes: [ "ReadWriteOnce" ]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: pulse
+  labels:
+    app: grafana
+    tier: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+        tier: monitoring
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: "admin"
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: "admin"
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "true"
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: "Viewer"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          volumeMounts:
+            - name: grafana-datasources-vol
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: grafana-dashboards-vol
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: grafana-pulse-dashboard-vol
+              mountPath: /var/lib/grafana/dashboards
+            - name: grafana-storage
+              mountPath: /var/lib/grafana
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 15
+      volumes:
+        - name: grafana-datasources-vol
+          configMap:
+            name: grafana-datasources
+        - name: grafana-dashboards-vol
+          configMap:
+            name: grafana-dashboards-provider
+        - name: grafana-pulse-dashboard-vol
+          configMap:
+            name: grafana-dashboard-pulse
+        - name: grafana-storage
+          persistentVolumeClaim:
+            claimName: grafana-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: pulse
+  labels:
+    app: grafana
+spec:
+  type: ClusterIP
+  ports:
+    - port: 3000
+      targetPort: 3000
+      name: http
+  selector:
+    app: grafana

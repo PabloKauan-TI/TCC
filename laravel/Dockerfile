@@ -40,11 +40,8 @@ WORKDIR /var/www
 
 COPY composer.json composer.lock* ./
 
-RUN composer install \
-    --no-interaction \
-    --prefer-dist \
-    --no-scripts \
-    --no-autoloader
+RUN composer update spatie/laravel-prometheus --no-interaction --prefer-dist --no-scripts --no-autoloader || \
+    composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 
 COPY . .
 

@@ -71,6 +71,9 @@ spec:
     - hosts:
         - pma.meudominio.com
       secretName: pma-tls-cert
+    - hosts:
+        - grafana.meudominio.com
+      secretName: grafana-tls-cert
   rules:
     # --------------------------------------------------------------------------
     # Rota 1: Backend Laravel API (api.meudominio.com)
@@ -113,3 +116,17 @@ spec:
                 name: phpmyadmin
                 port:
                   number: 80
+
+    # --------------------------------------------------------------------------
+    # Rota 4: Grafana Observabilidade (grafana.meudominio.com)
+    # --------------------------------------------------------------------------
+    - host: grafana.meudominio.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grafana
+                port:
+                  number: 3000
