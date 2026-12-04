@@ -1,0 +1,96 @@
+
+===== Data =====
+2026-12-04T15:36:18-03:00
+
+===== Nós do cluster K3s =====
+NAME      STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE   KERNEL-VERSION             CONTAINER-RUNTIME
+omarchy   Ready    control-plane   22d   v1.37.2+k3s1   10.5.18.137   <none>        Omarchy    7.2.15-1-omarchy (amd64)   containerd://2.3.7-k3s1
+
+===== Versão K3s =====
+k3s version v1.37.2+k3s1 (f6973cb8)
+
+===== CPU =====
+CPU(s):                                  16
+Model name:                              13th Gen Intel(R) Core(TM) i5-13450HX
+Thread(s) per core:                      2
+Core(s) per socket:                      10
+Socket(s):                               1
+CPU(s) scaling MHz:                      74%
+CPU max MHz:                             4600.0000
+CPU min MHz:                             800.0000
+
+===== Memória =====
+               total        used        free      shared  buff/cache   available
+Mem:           7.4Gi       5.8Gi       258Mi       313Mi       2.2Gi       1.6Gi
+Swap:           14Gi       6.0Gi       8.9Gi
+
+===== Armazenamento (/) =====
+/dev/mapper/root  237G  192G   44G  82% /
+NAME      SIZE ROTA MODEL
+zram0     7.4G    0 
+nvme0n1 238.5G    0 PC SN740 NVMe WD 256GB
+
+===== Sistema operacional =====
+PRETTY_NAME="Omarchy"
+7.2.15-1-omarchy
+
+===== Rede do cluster (CNI / pods / serviços) =====
+10.42.0.0/24
+pod/coredns-577d995dff-2zgtc
+pod/helm-install-traefik-crd-qh2wj
+pod/helm-install-traefik-w5pww
+pod/metrics-server-778c4649b4-28mlk
+pod/svclb-backend-d7b88ce2-tpljn
+pod/svclb-rabbitmq-mqtt-public-be70e1ec-6qgjc
+pod/svclb-traefik-a752a197-5ddlw
+pod/traefik-68df944ff7-7f4gd
+enp3s0           DOWN           
+wlp0s20f3        UP             10.5.18.137/24 fe80::cda0:b32d:4813:3890/64 
+flannel.1        UNKNOWN        10.42.0.0/32 fe80::28c6:78ff:fed8:eeee/64 
+cni0             UP             10.42.0.1/24 fe80::d028:a5ff:fe52:779f/64 
+
+===== Workloads do namespace pulse (réplicas, requests/limits) =====
+KIND          NAME             REPLICAS   IMAGE                             CPU_REQ   CPU_LIM   MEM_REQ   MEM_LIM
+Deployment    backend          5          pulse-backend:latest              100m      500m      128Mi     384Mi
+Deployment    frontend         1          pulse-frontend:latest             20m       150m      32Mi      64Mi
+Deployment    grafana          1          grafana/grafana:11.1.0            50m       300m      128Mi     256Mi
+Deployment    laravel-worker   1          pulse-backend:latest              50m       300m      100Mi     256Mi
+Deployment    mysql-exporter   1          prom/mysqld-exporter:v0.15.1      20m       100m      32Mi      64Mi
+Deployment    phpmyadmin       1          phpmyadmin:latest                 30m       200m      64Mi      128Mi
+Deployment    predictor        1          pulse-predictor:latest            100m      600m      150Mi     512Mi
+Deployment    prometheus       1          prom/prometheus:v2.54.0           100m      500m      256Mi     512Mi
+StatefulSet   mysql            1          mysql:8.0                         100m      1         256Mi     768Mi
+StatefulSet   rabbitmq         1          rabbitmq:3.12-management-alpine   100m      500m      256Mi     512Mi
+
+===== Autoescalonamento (HPA / KEDA) =====
+NAME                             REFERENCE                   TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+backend-hpa                      Deployment/backend          cpu: 162%/75%   1         5         5          22d
+keda-hpa-laravel-worker-scaler   Deployment/laravel-worker   0/20 (avg)      1         10        1          22d
+predictor-hpa                    Deployment/predictor        cpu: 3%/75%     1         5         1          22d
+NAME                    MIN   MAX   POLL   QUEUE   MSGS_PER_REPLICA
+laravel-worker-scaler   1     10    10     dados   20
+
+===== MySQL =====
+8.0.46
+gtid_mode	OFF
+innodb_buffer_pool_size	268435456
+innodb_flush_log_at_trx_commit	1
+max_connections	100
+performance_schema	OFF
+
+===== RabbitMQ =====
+3.12.14
+name	type	durable	arguments
+dados	classic	true	[]
+	dados	dados
+amq.topic	dados	energy.#
+mqtt.topic	dados	energy.#
+Listing plugins with pattern ".*" ...
+rabbitmq_management
+rabbitmq_management_agent
+rabbitmq_mqtt
+rabbitmq_prometheus
+rabbitmq_web_dispatch
+
+===== Consumidor (prefetch) =====
+54:        $this->channel->basic_qos(null, 1, null);

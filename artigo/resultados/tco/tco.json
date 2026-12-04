@@ -1,0 +1,21 @@
+{
+  "potencia_w": 35.0,
+  "potencia_origem": "ESTIMADA (rode medir_potencia.sh)",
+  "kwh_ano": 306.6,
+  "tarifa_com_tributos_brl_kwh": 0.9357,
+  "C_mod_usd": 17.0,
+  "C_srv_usd": 1109.89,
+  "C_op_usd_ano": 162.68,
+  "C_op_detalhe_usd_ano": {
+    "energia": 51.69,
+    "manutencao": 110.99,
+    "conectividade": 0.0
+  },
+  "C_lic_usd_ano": 0.0,
+  "T_anos": 5,
+  "TCO_por_ponto_usd": {
+    "10": 209.33,
+    "50": 55.47,
+    "100": 36.23
+  }
+}

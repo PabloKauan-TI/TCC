@@ -1,0 +1,42 @@
+{
+  "timestamp": "2026-12-04T15:52:55",
+  "devices": 10,
+  "interval_s": 1.0,
+  "duration_s": 120.0,
+  "qos": 0,
+  "api_users": 20,
+  "api_think_s": 1.0,
+  "poll_resolution_ms": 25,
+  "offered_rate_msg_s": 10.0,
+  "published": 1200,
+  "publish_rate_msg_s": 10.011080429304593,
+  "persisted": 1200,
+  "lost": 0,
+  "loss_pct": 0.0,
+  "throughput_persisted_msg_s": 10.008424797441375,
+  "drain_after_publish_s": 0.031800031661987305,
+  "e2e_latency_ms": {
+    "mean": 20.71447690327962,
+    "p50": 19.955992698669434,
+    "p95": 39.52697515487671,
+    "p99": 50.266971588134766,
+    "max": 98.58107566833496
+  },
+  "api": {
+    "requests": 1897,
+    "errors": 0,
+    "error_pct": 0.0,
+    "p50_ms": 116.81,
+    "p95_ms": 1397.842,
+    "p99_ms": 2130.636,
+    "p95_by_endpoint_ms": {
+      "terminal_dados": 1363.205,
+      "consumo_setor": 1431.435
+    }
+  },
+  "queue_depth_max": 1,
+  "worker_replicas_max": 1,
+  "backend_replicas_max": 5,
+  "poller_errors": 0,
+  "_nota": "drain_after_publish_s recalculado de messages.csv (corre\u00e7\u00e3o: refer\u00eancia = \u00faltima publica\u00e7\u00e3o)"
+}

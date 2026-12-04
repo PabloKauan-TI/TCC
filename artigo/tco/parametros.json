@@ -1,0 +1,22 @@
+{
+  "_comentario": "Parâmetros da Eq. (tco). Valores em BRL convertidos para USD pela PTAX. Altere aqui e rode tco.py.",
+  "C_mod_usd": 17.0,
+  "T_anos": 5,
+  "N": [10, 50, 100],
+  "ptax_brl_por_usd": 5.5501,
+  "ptax_fonte": "PTAX venda 30/11/2026 (Banco Central; via portaldefinancas.com/cambio/ptax)",
+  "C_srv_brl": 6160.0,
+  "C_srv_fonte": "Notebook i5-13450HX (Lenovo LOQ 15IRX9, RTX 3050, 16 GB) ~R$ 6.160 em varejo, dez/2026; equivalente ao nó de testes (i5-13450HX). Dell G15 5530 (mesma CPU, 8 GB) sem preço publicado.",
+  "tarifa_sem_tributos_brl_kwh": 0.70175,
+  "tarifa_fonte": "Enel CE, vigente desde 26/08/2026 (recálculo ANEEL); calculakwh.com.br/artigos/valor-do-kwh-enel-ce",
+  "aliquota_tributos_por_dentro": 0.25,
+  "aliquota_fonte": "Premissa: ICMS 20% + PIS/COFINS ~5%, cobrados 'por dentro' (tarifa_final = tarifa/(1-aliquota))",
+  "potencia_w_estimada": 35.0,
+  "potencia_fonte": "Usada só se resultados/tco/potencia_medida.json não existir (rode medir_potencia.sh com sudo)",
+  "horas_ano": 8760,
+  "manutencao_frac_C_srv_ano": 0.10,
+  "manutencao_fonte": "Premissa: 10% do valor do servidor por ano (peças, reparos)",
+  "conectividade_brl_ano": 0.0,
+  "conectividade_fonte": "Premissa: implantação usa a rede institucional já existente (sem custo incremental)",
+  "C_lic_usd_ano": 0.0
+}
